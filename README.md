@@ -1,0 +1,37 @@
+# 🌿 Kayes Garten
+
+Ein Match-3-Gartenspiel für den Browser, inspiriert vom Spielprinzip von Gardenscapes:
+Level spielen → Sterne verdienen → den verwilderten Garten Stück für Stück wieder herrichten.
+
+## Spielen
+
+Einfach `index.html` im Browser öffnen – keine Installation, kein Build.
+Läuft auch auf dem Handy (Wischen oder Antippen).
+
+Über GitHub Pages online stellen: **Settings → Pages → Source: „Deploy from a branch“ → Branch `main` / `(root)`**.
+Danach ist das Spiel unter `https://kayes73.github.io/kayes-garden/` erreichbar.
+
+## Regeln
+
+- Tausche zwei benachbarte Steine, sodass 3 oder mehr gleiche in einer Reihe liegen.
+- Erfülle die Levelziele, bevor die Züge ausgehen.
+- 📦 Kisten gehen kaputt, wenn direkt daneben etwas abgeräumt wird (ab Level 12 gibt es doppelte Kisten 🔗).
+
+| Kombination | Ergebnis |
+|---|---|
+| 4 in einer Reihe | Rakete ↔ / ↕ – räumt eine Reihe oder Spalte ab |
+| L- oder T-Form | 💣 Bombe – räumt die Umgebung ab |
+| 5 in einer Reihe | 🌈 Regenbogen – räumt alle Steine einer Farbe ab |
+| Regenbogen + Spezialstein | Alle Steine dieser Farbe werden zu Spezialsteinen |
+| Regenbogen + Regenbogen | Ganzes Spielfeld |
+
+Jedes gewonnene Level bringt ⭐ 1 Stern. Mit Sternen erledigst du Gartenaufgaben
+(Unkraut jäten, Brunnen reparieren, Teich anlegen …). Die Level gehen endlos weiter und werden langsam schwerer.
+
+Der Fortschritt wird im Browser gespeichert (localStorage).
+
+## Dateien
+
+- `index.html` – Aufbau der Seite
+- `style.css` – Aussehen und Animationen
+- `game.js` – Spiellogik (Match-3, Level, Garten, Speicherstand)

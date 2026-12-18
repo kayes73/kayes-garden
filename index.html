@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#3f7d3a">
+  <title>Kayes Garten</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Gartenansicht -->
+  <section id="garden-screen" class="screen active">
+    <header class="topbar">
+      <h1>🌿 Kayes Garten</h1>
+      <div class="stars" id="star-count">⭐ 0</div>
+    </header>
+
+    <div class="garden" id="garden"></div>
+
+    <div class="gardener">
+      <div class="avatar">👩‍🌾</div>
+      <div class="bubble" id="bubble"></div>
+    </div>
+
+    <div class="tasks" id="tasks"></div>
+
+    <button class="play-btn" id="play-btn">▶ Level 1</button>
+
+    <footer>
+      <button id="reset-btn" class="link">Fortschritt zurücksetzen</button>
+    </footer>
+  </section>
+
+  <!-- Match-3-Spiel -->
+  <section id="game-screen" class="screen">
+    <header class="hud">
+      <button id="back-btn" class="round" aria-label="Zurück zum Garten">🏡</button>
+      <div class="hud-mid">
+        <div class="lvl" id="hud-level">Level 1</div>
+        <div class="goals" id="goals"></div>
+      </div>
+      <div class="moves"><span id="moves">20</span><small>Züge</small></div>
+    </header>
+    <div class="score">Punkte: <span id="score">0</span></div>
+    <div class="board-wrap"><div id="board"></div></div>
+    <p class="help">Tausche zwei benachbarte Steine, um 3 oder mehr gleiche in eine Reihe zu bringen.<br>
+      4 in einer Reihe = Rakete · L/T-Form = Bombe · 5 in einer Reihe = Regenbogen 🌈</p>
+  </section>
+
+  <div id="modal" class="modal hidden"><div class="card" id="modal-card"></div></div>
+
+  <script src="game.js"></script>
+</body>
+</html>

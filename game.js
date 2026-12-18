@@ -1,0 +1,707 @@
+'use strict';
+/* Kayes Garten – ein Match-3-Gartenspiel */
+(() => {
+  const SIZE = 8;
+  const TILES = ['🌸', '🍎', '🍋', '🍇', '🍀', '💧'];
+  const BOX = '📦';
+  const SAVE_KEY = 'kayes-garden-v1';
+
+  const $ = (s) => document.querySelector(s);
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+  const key = (r, c) => r + ',' + c;
+  const unkey = (k) => k.split(',').map(Number);
+  const inside = (r, c) => r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  /* ================= Speicherstand ================= */
+  function loadSave() {
+    const def = { level: 1, stars: 0, done: [] };
+    try { return Object.assign(def, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); }
+    catch (e) { return def; }
+  }
+  let save = loadSave();
+  function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } }
+
+  /* ================= Garten ================= */
+  const TASKS = [
+    { id: 'weeds', name: 'Unkraut jäten', cost: 1, say: 'Wow, das Unkraut ist weg! Jetzt sieht man wieder, wie schön der Garten mal war.' },
+    { id: 'path', name: 'Gartenweg legen', cost: 1, say: 'Ein richtiger Weg! Jetzt bleiben die Schuhe sauber.' },
+    { id: 'fountain', name: 'Brunnen reparieren', cost: 2, say: 'Hörst du das Plätschern? Der Brunnen läuft wieder!' },
+    { id: 'flowers', name: 'Blumenbeet pflanzen', cost: 1, say: 'Tulpen und Sonnenblumen – Omas Lieblinge.' },
+    { id: 'bench', name: 'Bank aufstellen', cost: 1, say: 'Endlich ein Platz für eine Pause.' },
+    { id: 'tree', name: 'Apfelbaum pflanzen', cost: 2, say: 'In ein paar Jahren gibt es hier Apfelkuchen!' },
+    { id: 'pond', name: 'Teich anlegen', cost: 2, say: 'Schau mal, da ist schon eine Ente eingezogen!' },
+    { id: 'birds', name: 'Vogelhaus aufhängen', cost: 1, say: 'Die Vögel singen schon ihr Dankeslied.' },
+    { id: 'lanterns', name: 'Laternen aufstellen', cost: 1, say: 'Abends leuchtet der Garten jetzt so gemütlich.' },
+    { id: 'veggies', name: 'Gemüsebeet anlegen', cost: 2, say: 'Karotten und Salat – frisch aus dem eigenen Garten!' },
+    { id: 'hut', name: 'Gartenhütte bauen', cost: 2, say: 'Hier kommen alle Werkzeuge rein. Ordnung muss sein!' },
+    { id: 'roses', name: 'Rosenbogen am Eingang', cost: 2, say: 'Der Garten ist fertig! Danke, ohne dich hätte ich das nie geschafft. 💚' },
+  ];
+  const TASK_BY_ID = Object.fromEntries(TASKS.map((t) => [t.id, t]));
+
+  // x/y in % der Gartenfläche, s = Größe in % der Gartenbreite
+  const SCENE = [
+    { e: '🏡', x: 50, y: 9, s: 17 },
+    { task: 'path', kind: 'house-path', x: 50, y: 58, w: 12, h: 76 },
+    { task: 'weeds', before: true, e: '🌿', x: 22, y: 28, s: 8 },
+    { task: 'weeds', before: true, e: '🥀', x: 70, y: 22, s: 7 },
+    { task: 'weeds', before: true, e: '🍂', x: 48, y: 46, s: 7 },
+    { task: 'weeds', before: true, e: '🌿', x: 82, y: 50, s: 9 },
+    { task: 'weeds', before: true, e: '🌾', x: 14, y: 62, s: 8 },
+    { task: 'weeds', before: true, e: '🥀', x: 60, y: 76, s: 7 },
+    { task: 'weeds', before: true, e: '🍂', x: 30, y: 88, s: 7 },
+    { task: 'weeds', before: true, e: '🌾', x: 88, y: 84, s: 8 },
+    { task: 'fountain', e: '⛲', x: 50, y: 50, s: 17 },
+    { task: 'flowers', e: '🌷', x: 18, y: 32, s: 7 },
+    { task: 'flowers', e: '🌻', x: 26, y: 30, s: 8 },
+    { task: 'flowers', e: '🌷', x: 34, y: 33, s: 7 },
+    { task: 'flowers', e: '🌼', x: 22, y: 39, s: 6 },
+    { task: 'flowers', e: '🌸', x: 31, y: 40, s: 6 },
+    { task: 'bench', e: '🪑', x: 74, y: 33, s: 10 },
+    { task: 'tree', e: '🌳', x: 17, y: 62, s: 20 },
+    { task: 'tree', e: '🍎', x: 27, y: 70, s: 5 },
+    { task: 'pond', kind: 'pond', x: 78, y: 65, w: 32, h: 16 },
+    { task: 'pond', e: '🦆', x: 80, y: 63, s: 7 },
+    { task: 'birds', e: '🐦', x: 88, y: 18, s: 7 },
+    { task: 'birds', e: '🪺', x: 92, y: 26, s: 6 },
+    { task: 'lanterns', e: '🏮', x: 37, y: 74, s: 6 },
+    { task: 'lanterns', e: '🏮', x: 63, y: 74, s: 6 },
+    { task: 'lanterns', e: '🏮', x: 37, y: 24, s: 6 },
+    { task: 'lanterns', e: '🏮', x: 63, y: 24, s: 6 },
+    { task: 'veggies', e: '🥕', x: 12, y: 88, s: 7 },
+    { task: 'veggies', e: '🥬', x: 20, y: 90, s: 7 },
+    { task: 'veggies', e: '🥕', x: 28, y: 88, s: 7 },
+    { task: 'hut', e: '🛖', x: 84, y: 88, s: 15 },
+    { task: 'roses', e: '🌹', x: 42, y: 94, s: 6 },
+    { task: 'roses', e: '💐', x: 50, y: 92, s: 8 },
+    { task: 'roses', e: '🌹', x: 58, y: 94, s: 6 },
+  ];
+
+  const gardenEl = $('#garden');
+  const sceneEls = [];
+
+  function buildGarden() {
+    gardenEl.innerHTML = '';
+    sceneEls.length = 0;
+    for (const it of SCENE) {
+      const el = document.createElement('div');
+      el.className = 'item' + (it.kind ? ' ' + it.kind : '');
+      el.style.left = it.x + '%';
+      el.style.top = it.y + '%';
+      if (it.kind) { el.style.width = it.w + '%'; el.style.height = it.h + '%'; }
+      else { el.style.fontSize = it.s + 'cqw'; el.textContent = it.e; }
+      gardenEl.appendChild(el);
+      sceneEls.push({ it, el });
+    }
+    refreshGarden(null);
+  }
+
+  function refreshGarden(justDone) {
+    const done = new Set(save.done);
+    for (const { it, el } of sceneEls) {
+      if (!it.task) continue;
+      const isDone = done.has(it.task);
+      if (it.before) el.classList.toggle('gone', isDone);
+      else {
+        el.classList.toggle('ghost', !isDone);
+        if (justDone === it.task) { el.classList.remove('appear'); void el.offsetWidth; el.classList.add('appear'); }
+      }
+    }
+    const p = save.done.length / TASKS.length;
+    gardenEl.style.filter = `saturate(${0.45 + 0.55 * p}) brightness(${0.9 + 0.1 * p})`;
+    if (justDone) sparkles();
+  }
+
+  function sparkles() {
+    for (let i = 0; i < 10; i++) {
+      const s = document.createElement('div');
+      s.className = 'sparkle';
+      s.textContent = Math.random() < 0.5 ? '✨' : '⭐';
+      s.style.left = 10 + Math.random() * 80 + '%';
+      s.style.top = 10 + Math.random() * 80 + '%';
+      s.style.animationDelay = Math.random() * 0.4 + 's';
+      gardenEl.appendChild(s);
+      setTimeout(() => s.remove(), 1600);
+    }
+  }
+
+  function renderGardenUI(message) {
+    $('#star-count').textContent = '⭐ ' + save.stars;
+    $('#play-btn').textContent = '▶ Level ' + save.level;
+    const done = new Set(save.done);
+    const open = TASKS.filter((t) => !done.has(t.id)).slice(0, 3);
+    const box = $('#tasks');
+    box.innerHTML = '';
+    if (!open.length) {
+      box.innerHTML = '<div class="task alldone">🎉 Der Garten ist komplett! Spiel weiter für Punkte und Spaß.</div>';
+    }
+    for (const t of open) {
+      const row = document.createElement('div');
+      row.className = 'task';
+      row.innerHTML = `<span class="tname">${t.name}</span>`;
+      const b = document.createElement('button');
+      b.textContent = `${t.cost} ⭐`;
+      b.disabled = save.stars < t.cost;
+      b.onclick = () => doTask(t);
+      row.appendChild(b);
+      box.appendChild(row);
+    }
+    let msg = message;
+    if (!msg) {
+      if (!save.done.length && save.level === 1) msg = 'Hallo, ich bin Kaye! Omas alter Garten ist total verwildert. Hilfst du mir? Spiel Level, verdiene Sterne ⭐ und erledige damit Aufgaben.';
+      else if (open.length && save.stars < open[0].cost) msg = 'Wir brauchen mehr Sterne. Spiel das nächste Level!';
+      else if (open.length) msg = `Wir haben genug Sterne für „${open[0].name}“. Legen wir los?`;
+      else msg = 'Der Garten ist wunderschön geworden. Lust auf noch ein Level?';
+    }
+    $('#bubble').textContent = msg;
+  }
+
+  function doTask(t) {
+    if (save.stars < t.cost || save.done.includes(t.id)) return;
+    save.stars -= t.cost;
+    save.done.push(t.id);
+    persist();
+    refreshGarden(t.id);
+    renderGardenUI(TASK_BY_ID[t.id].say);
+    const sc = $('#star-count'); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
+  }
+
+  /* ================= Level ================= */
+  function makeLevel(n) {
+    const rnd = mulberry32(n * 7919 + 13);
+    const colors = n <= 6 ? 5 : 6;
+    const boxes = n >= 4 ? Math.min(16, 2 + n) : 0;
+    const goalCount = n < 3 ? 1 : n < 8 ? 2 : 3;
+    const pool = [...Array(colors).keys()];
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const goals = [];
+    if (boxes) goals.push({ type: 'box', need: boxes });
+    while (goals.length < goalCount) {
+      goals.push({ type: pool.pop(), need: Math.min(30, Math.round(8 + n * 0.9 + rnd() * 3)) });
+    }
+    const moves = Math.max(18, 14 + goalCount * 6 + (boxes ? 5 : 0) - Math.floor(n / 10));
+    return { n, colors, boxes, boxHp2: n >= 12, goals, moves };
+  }
+
+  /* ================= Spielzustand ================= */
+  const boardEl = $('#board');
+  let L = null, grid = [], moves = 0, score = 0, goals = [];
+  let busy = false, over = true, extraUsed = false, movesUsed = 0;
+  let hintTimer = null, selected = null;
+
+  const colorAt = (r, c) => {
+    const t = inside(r, c) && grid[r][c];
+    return t && typeof t.t === 'number' && t.t >= 0 ? t.t : -9;
+  };
+  const randColor = () => Math.floor(Math.random() * L.colors);
+
+  function newTile(t, s = null, hp = 1) {
+    const tile = { t, s, hp, el: document.createElement('div') };
+    tile.el.appendChild(document.createElement('i'));
+    updateEl(tile);
+    boardEl.appendChild(tile.el);
+    return tile;
+  }
+  function updateEl(tile) {
+    const el = tile.el;
+    el.className = 'tile' + (tile.t === 'box' ? ' box hp' + tile.hp : '') + (tile.s ? ' sp-' + tile.s : '');
+    el.dataset.c = typeof tile.t === 'number' ? tile.t : 'x';
+    el.firstChild.textContent = tile.t === 'box' ? BOX : tile.s === 'rainbow' ? '🌈' : TILES[tile.t];
+  }
+  function place(tile, r, c) { tile.el.style.transform = `translate(${c * 100}%, ${r * 100}%)`; }
+  function popEl(el) { el.classList.add('pop'); setTimeout(() => el.remove(), 280); }
+
+  function startLevel(n) {
+    L = makeLevel(n);
+    moves = L.moves; score = 0; movesUsed = 0; extraUsed = false;
+    goals = L.goals.map((g) => ({ type: g.type, left: g.need }));
+    buildBoard();
+    showScreen('game');
+    updateHUD();
+    over = false; busy = true;
+    showModal(`<h2>Level ${n}</h2><p>Sammle in <b>${L.moves} Zügen</b>:</p><div class="goals">${goalsHTML()}</div>`,
+      [{ label: 'Los geht’s!', cls: 'primary', fn: () => { busy = false; scheduleHint(); } }]);
+  }
+
+  function buildBoard() {
+    boardEl.innerHTML = '';
+    let tries = 0;
+    do {
+      grid = Array.from({ length: SIZE }, () => Array(SIZE).fill(null));
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+        let t;
+        do { t = randColor(); } while (
+          (c >= 2 && colorAt(r, c - 1) === t && colorAt(r, c - 2) === t) ||
+          (r >= 2 && colorAt(r - 1, c) === t && colorAt(r - 2, c) === t));
+        grid[r][c] = { t, s: null, hp: 1 };
+      }
+      let placed = 0;
+      while (placed < L.boxes) {
+        const r = 3 + Math.floor(Math.random() * (SIZE - 3)), c = Math.floor(Math.random() * SIZE);
+        if (grid[r][c].t === 'box') continue;
+        grid[r][c] = { t: 'box', s: null, hp: L.boxHp2 && Math.random() < 0.4 ? 2 : 1 };
+        placed++;
+      }
+    } while ((findGroups().length || !findMove()) && ++tries < 200);
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      const g = grid[r][c];
+      const tile = newTile(g.t, null, g.hp);
+      grid[r][c] = tile;
+      place(tile, r, c);
+    }
+  }
+
+  /* ================= Treffer finden ================= */
+  function findGroups() {
+    const runs = [];
+    for (let r = 0; r < SIZE; r++) {
+      let c = 0;
+      while (c < SIZE) {
+        const k = colorAt(r, c); let e = c + 1;
+        while (k >= 0 && e < SIZE && colorAt(r, e) === k) e++;
+        if (k >= 0 && e - c >= 3) runs.push({ dir: 'h', cells: Array.from({ length: e - c }, (_, i) => key(r, c + i)) });
+        c = e;
+      }
+    }
+    for (let c = 0; c < SIZE; c++) {
+      let r = 0;
+      while (r < SIZE) {
+        const k = colorAt(r, c); let e = r + 1;
+        while (k >= 0 && e < SIZE && colorAt(e, c) === k) e++;
+        if (k >= 0 && e - r >= 3) runs.push({ dir: 'v', cells: Array.from({ length: e - r }, (_, i) => key(r + i, c)) });
+        r = e;
+      }
+    }
+    let groups = [];
+    for (const run of runs) {
+      const g = { cells: new Set(run.cells), runs: [run] };
+      const rest = [];
+      for (const o of groups) {
+        if (run.cells.some((k) => o.cells.has(k))) { o.cells.forEach((k) => g.cells.add(k)); g.runs.push(...o.runs); }
+        else rest.push(o);
+      }
+      rest.push(g);
+      groups = rest;
+    }
+    return groups;
+  }
+
+  function pickCreate(g, prefer) {
+    const maxLen = Math.max(...g.runs.map((r) => r.cells.length));
+    const hasH = g.runs.some((r) => r.dir === 'h'), hasV = g.runs.some((r) => r.dir === 'v');
+    let sp = null;
+    if (maxLen >= 5) sp = 'rainbow';
+    else if (hasH && hasV) sp = 'bomb';
+    else if (maxLen === 4) sp = g.runs[0].dir === 'h' ? 'v' : 'h';
+    if (!sp) return null;
+    const cand = [...g.cells].filter((k) => { const [r, c] = unkey(k); return !grid[r][c].s; });
+    if (!cand.length) return null;
+    let pos = prefer ? prefer.find((p) => cand.includes(p)) : null;
+    if (!pos && sp === 'bomb') {
+      const hCells = new Set(g.runs.filter((r) => r.dir === 'h').flatMap((r) => r.cells));
+      pos = g.runs.filter((r) => r.dir === 'v').flatMap((r) => r.cells).find((k) => hCells.has(k) && cand.includes(k));
+    }
+    if (!pos) {
+      const run = g.runs.reduce((a, b) => (b.cells.length > a.cells.length ? b : a));
+      const mid = run.cells[Math.floor(run.cells.length / 2)];
+      pos = cand.includes(mid) ? mid : cand[0];
+    }
+    const [r, c] = unkey(pos);
+    return { r, c, s: sp };
+  }
+
+  function findMove() {
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      for (const [dr, dc] of [[0, 1], [1, 0]]) {
+        const r2 = r + dr, c2 = c + dc;
+        if (!inside(r2, c2)) continue;
+        const a = grid[r][c], b = grid[r2][c2];
+        if (!a || !b || a.t === 'box' || b.t === 'box') continue;
+        if (a.s === 'rainbow' || b.s === 'rainbow' || (a.s && b.s)) return [r, c, r2, c2];
+        grid[r][c] = b; grid[r2][c2] = a;
+        const ok = findGroups().length > 0;
+        grid[r][c] = a; grid[r2][c2] = b;
+        if (ok) return [r, c, r2, c2];
+      }
+    }
+    return null;
+  }
+
+  /* ================= Abräumen ================= */
+  function effectCells(tile, r, c) {
+    const out = [];
+    if (tile.s === 'h') for (let i = 0; i < SIZE; i++) out.push(key(r, i));
+    else if (tile.s === 'v') for (let i = 0; i < SIZE; i++) out.push(key(i, c));
+    else if (tile.s === 'bomb') {
+      for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) {
+        if (Math.abs(dr) + Math.abs(dc) <= 3 && inside(r + dr, c + dc)) out.push(key(r + dr, c + dc));
+      }
+    } else if (tile.s === 'rainbow') {
+      const count = {};
+      for (let rr = 0; rr < SIZE; rr++) for (let cc = 0; cc < SIZE; cc++) {
+        const k = colorAt(rr, cc); if (k >= 0) count[k] = (count[k] || 0) + 1;
+      }
+      const best = Object.keys(count).sort((a, b) => count[b] - count[a])[0];
+      for (let rr = 0; rr < SIZE; rr++) for (let cc = 0; cc < SIZE; cc++) {
+        if (colorAt(rr, cc) === Number(best)) out.push(key(rr, cc));
+      }
+    }
+    return out;
+  }
+
+  function showEffect(tile, r, c) {
+    const fx = document.createElement('div');
+    if (tile.s === 'h') { fx.className = 'beam'; Object.assign(fx.style, { left: 0, right: 0, top: r * 12.5 + 2 + '%', height: '8.5%' }); }
+    else if (tile.s === 'v') { fx.className = 'beam v'; Object.assign(fx.style, { top: 0, bottom: 0, left: c * 12.5 + 2 + '%', width: '8.5%' }); }
+    else if (tile.s === 'bomb') { fx.className = 'blast'; Object.assign(fx.style, { left: (c - 2) * 12.5 + '%', top: (r - 2) * 12.5 + '%', width: '62.5%', height: '62.5%' }); }
+    else fx.className = 'flash';
+    boardEl.appendChild(fx);
+    setTimeout(() => fx.remove(), 500);
+  }
+
+  function collect(t) {
+    for (const g of goals) if (g.type === t && g.left > 0) { g.left--; break; }
+  }
+
+  async function clearCells(keys, opts = {}) {
+    const protect = new Set((opts.creates || []).map((k) => key(k.r, k.c)));
+    const queue = [...keys], cleared = new Set(), boxHits = new Set(), fx = [];
+    while (queue.length) {
+      const k = queue.shift();
+      if (cleared.has(k) || protect.has(k)) continue;
+      const [r, c] = unkey(k);
+      const tile = inside(r, c) && grid[r][c];
+      if (!tile) continue;
+      if (tile.t === 'box') { boxHits.add(k); continue; }
+      cleared.add(k);
+      if (tile.s) { fx.push([tile, r, c]); queue.push(...effectCells(tile, r, c)); }
+    }
+    // Kisten neben abgeräumten Steinen bekommen Schaden
+    for (const k of keys) {
+      if (!cleared.has(k)) continue;
+      const [r, c] = unkey(k);
+      for (const [dr, dc] of DIRS) {
+        const t = inside(r + dr, c + dc) && grid[r + dr][c + dc];
+        if (t && t.t === 'box') boxHits.add(key(r + dr, c + dc));
+      }
+    }
+    for (const f of fx) showEffect(...f);
+    let gained = 0;
+    for (const k of cleared) {
+      const [r, c] = unkey(k);
+      const tile = grid[r][c];
+      grid[r][c] = null;
+      collect(tile.t);
+      gained += tile.s ? 30 : 10;
+      popEl(tile.el);
+    }
+    for (const k of boxHits) {
+      const [r, c] = unkey(k);
+      const tile = grid[r][c];
+      if (!tile) continue;
+      tile.hp--;
+      if (tile.hp <= 0) { grid[r][c] = null; collect('box'); gained += 40; popEl(tile.el); }
+      else { updateEl(tile); tile.el.classList.add('hit'); }
+    }
+    for (const cr of opts.creates || []) {
+      const tile = grid[cr.r][cr.c];
+      if (tile && tile.t !== 'box') {
+        tile.s = cr.s;
+        if (cr.s === 'rainbow') tile.t = -1;
+        updateEl(tile);
+        tile.el.classList.add('born');
+      }
+    }
+    score += gained * (opts.combo || 1);
+    updateHUD();
+    if (cleared.size || boxHits.size) await sleep(270);
+  }
+
+  async function collapse() {
+    const fresh = [];
+    for (let c = 0; c < SIZE; c++) {
+      let w = SIZE - 1;
+      for (let r = SIZE - 1; r >= 0; r--) {
+        const t = grid[r][c];
+        if (t) { if (w !== r) { grid[w][c] = t; grid[r][c] = null; } w--; }
+      }
+      const empties = w + 1;
+      for (let r = w; r >= 0; r--) {
+        const t = newTile(randColor());
+        grid[r][c] = t;
+        fresh.push([t, r - empties, c]);
+      }
+    }
+    for (const [t, from, c] of fresh) { t.el.style.transition = 'none'; place(t, from, c); }
+    void boardEl.offsetWidth;
+    for (const [t] of fresh) t.el.style.transition = '';
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+      const t = grid[r][c];
+      if (t) { t.el.classList.remove('born', 'hit'); place(t, r, c); }
+    }
+    await sleep(fresh.length ? 240 : 40);
+  }
+
+  async function resolve(prefer) {
+    let combo = 1;
+    for (;;) {
+      const groups = findGroups();
+      if (!groups.length) break;
+      const keys = new Set(), creates = [];
+      for (const g of groups) {
+        g.cells.forEach((k) => keys.add(k));
+        const cr = pickCreate(g, prefer);
+        if (cr) creates.push(cr);
+      }
+      if (combo >= 3) showCombo(combo);
+      await clearCells(keys, { creates, combo });
+      await collapse();
+      prefer = null;
+      combo++;
+    }
+  }
+
+  function showCombo(n) {
+    const words = ['', '', '', 'Super!', 'Toll!', 'Fantastisch!', 'Unglaublich!'];
+    const el = document.createElement('div');
+    el.className = 'combo';
+    el.textContent = words[Math.min(n, words.length - 1)];
+    boardEl.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  async function rainbowSwap(rr, rc, other) {
+    const rainbow = grid[rr][rc];
+    const keys = [];
+    if (other.s === 'rainbow') {
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) keys.push(key(r, c));
+      rainbow.s = null; other.s = null;
+    } else {
+      const color = other.t;
+      for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) {
+        if (grid[r][c] && grid[r][c].t === color) keys.push(key(r, c));
+      }
+      if (other.s) {
+        for (const k of keys) {
+          const [r, c] = unkey(k); const t = grid[r][c];
+          if (!t.s) { t.s = other.s === 'bomb' ? 'bomb' : Math.random() < 0.5 ? 'h' : 'v'; updateEl(t); t.el.classList.add('born'); }
+        }
+        await sleep(400);
+      }
+      rainbow.s = null;
+      keys.push(key(rr, rc));
+    }
+    showEffect({ s: 'rainbow' });
+    await clearCells(keys);
+  }
+
+  /* ================= Züge ================= */
+  async function trySwap(r1, c1, r2, c2) {
+    if (busy || over || !inside(r2, c2)) return;
+    const a = grid[r1][c1], b = grid[r2][c2];
+    if (!a || !b || a.t === 'box' || b.t === 'box') return;
+    busy = true; clearHint(); setSelected(null);
+    grid[r1][c1] = b; grid[r2][c2] = a;
+    place(a, r2, c2); place(b, r1, c1);
+    await sleep(190);
+    if (a.s === 'rainbow' || b.s === 'rainbow') {
+      useMove();
+      if (a.s === 'rainbow') await rainbowSwap(r2, c2, b); else await rainbowSwap(r1, c1, a);
+      await collapse(); await resolve(null);
+    } else if (a.s && b.s) {
+      useMove();
+      await clearCells([key(r2, c2), key(r1, c1)]);
+      await collapse(); await resolve(null);
+    } else if (findGroups().length) {
+      useMove();
+      await resolve([key(r2, c2), key(r1, c1)]);
+    } else {
+      grid[r1][c1] = a; grid[r2][c2] = b;
+      place(a, r1, c1); place(b, r2, c2);
+      await sleep(190);
+      busy = false; scheduleHint();
+      return;
+    }
+    await afterTurn();
+  }
+
+  function useMove() { moves--; movesUsed++; updateHUD(); }
+
+  async function afterTurn() {
+    if (goals.every((g) => g.left <= 0)) return win();
+    if (moves <= 0) return lose();
+    if (!findMove()) await reshuffle();
+    busy = false; scheduleHint();
+  }
+
+  async function reshuffle() {
+    const cells = [];
+    for (let r = 0; r < SIZE; r++) for (let c = 0; c < SIZE; c++) if (grid[r][c].t !== 'box') cells.push([r, c]);
+    const tiles = cells.map(([r, c]) => grid[r][c]);
+    for (let tries = 0; tries < 300; tries++) {
+      for (let i = tiles.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [tiles[i], tiles[j]] = [tiles[j], tiles[i]]; }
+      cells.forEach(([r, c], i) => { grid[r][c] = tiles[i]; });
+      if (!findGroups().length && findMove()) break;
+      if (tries > 150) tiles.forEach((t) => { if (!t.s) { t.t = randColor(); updateEl(t); } });
+    }
+    showMessage('Neu gemischt!');
+    cells.forEach(([r, c]) => place(grid[r][c], r, c));
+    await sleep(400);
+    if (findGroups().length) await resolve(null);
+  }
+
+  function showMessage(text) {
+    const el = document.createElement('div');
+    el.className = 'combo'; el.textContent = text;
+    boardEl.appendChild(el);
+    setTimeout(() => el.remove(), 900);
+  }
+
+  /* ================= Ende ================= */
+  async function win() {
+    over = true; clearHint();
+    const bonus = moves * 100;
+    score += bonus; updateHUD();
+    await sleep(350);
+    save.level = L.n + 1;
+    save.stars += 1;
+    persist();
+    showModal(`<h2>Geschafft! 🎉</h2><div class="big">⭐</div><p>+1 Stern für den Garten<br>Punkte: <b>${score}</b>${bonus ? ` (inkl. ${bonus} Bonus für übrige Züge)` : ''}</p>`,
+      [{ label: 'Zum Garten', cls: 'gold', fn: goGarden },
+       { label: `Weiter mit Level ${save.level}`, cls: 'primary', fn: () => startLevel(save.level) }]);
+  }
+
+  function lose() {
+    over = true; clearHint();
+    const btns = [];
+    if (!extraUsed) btns.push({ label: '+5 Züge (einmal pro Level)', cls: 'gold', fn: () => { extraUsed = true; moves += 5; over = false; busy = false; updateHUD(); scheduleHint(); } });
+    btns.push({ label: 'Nochmal versuchen', cls: 'primary', fn: () => startLevel(L.n) });
+    btns.push({ label: 'Zum Garten', fn: goGarden });
+    showModal(`<h2>Keine Züge mehr 😕</h2><p>Es fehlt noch:</p><div class="goals">${goalsHTML(true)}</div>`, btns);
+  }
+
+  /* ================= Anzeige ================= */
+  function goalsHTML(onlyOpen) {
+    return goals.filter((g) => !onlyOpen || g.left > 0).map((g) => {
+      const e = g.type === 'box' ? BOX : TILES[g.type];
+      return `<div class="goal${g.left <= 0 ? ' done' : ''}"><span class="ge">${e}</span><span class="gn">${g.left <= 0 ? '✓' : g.left}</span></div>`;
+    }).join('');
+  }
+  function updateHUD() {
+    $('#hud-level').textContent = 'Level ' + L.n;
+    $('#goals').innerHTML = goalsHTML();
+    $('#moves').textContent = Math.max(0, moves);
+    $('.moves').classList.toggle('low', moves <= 5);
+    $('#score').textContent = score;
+  }
+
+  function showModal(html, buttons) {
+    const card = $('#modal-card');
+    card.innerHTML = html + '<div class="btns"></div>';
+    const wrap = card.querySelector('.btns');
+    for (const b of buttons) {
+      const el = document.createElement('button');
+      el.textContent = b.label;
+      if (b.cls) el.className = b.cls;
+      el.onclick = () => { $('#modal').classList.add('hidden'); b.fn && b.fn(); };
+      wrap.appendChild(el);
+    }
+    $('#modal').classList.remove('hidden');
+  }
+
+  function showScreen(name) {
+    $('#garden-screen').classList.toggle('active', name === 'garden');
+    $('#game-screen').classList.toggle('active', name === 'game');
+    window.scrollTo(0, 0);
+  }
+  function goGarden() {
+    over = true; clearHint();
+    showScreen('garden');
+    renderGardenUI();
+  }
+
+  /* ================= Hinweise & Auswahl ================= */
+  function clearHint() {
+    clearTimeout(hintTimer);
+    boardEl.querySelectorAll('.hint').forEach((e) => e.classList.remove('hint'));
+  }
+  function scheduleHint() {
+    clearHint();
+    hintTimer = setTimeout(() => {
+      if (busy || over) return;
+      const m = findMove();
+      if (m) { grid[m[0]][m[1]].el.classList.add('hint'); grid[m[2]][m[3]].el.classList.add('hint'); }
+    }, 6000);
+  }
+  function setSelected(cell) {
+    if (selected && grid[selected[0]][selected[1]]) grid[selected[0]][selected[1]].el.classList.remove('sel');
+    selected = cell;
+    if (cell && grid[cell[0]][cell[1]]) grid[cell[0]][cell[1]].el.classList.add('sel');
+  }
+
+  /* ================= Eingabe (Wischen oder Antippen) ================= */
+  let start = null;
+  function cellAt(e) {
+    const rect = boardEl.getBoundingClientRect();
+    const c = Math.floor(((e.clientX - rect.left) / rect.width) * SIZE);
+    const r = Math.floor(((e.clientY - rect.top) / rect.height) * SIZE);
+    return inside(r, c) ? [r, c] : null;
+  }
+  boardEl.addEventListener('pointerdown', (e) => {
+    if (busy || over) return;
+    const cell = cellAt(e);
+    if (!cell) return;
+    start = { cell, x: e.clientX, y: e.clientY };
+    try { boardEl.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+  });
+  boardEl.addEventListener('pointermove', (e) => {
+    if (!start) return;
+    const dx = e.clientX - start.x, dy = e.clientY - start.y;
+    const th = boardEl.getBoundingClientRect().width / SIZE * 0.35;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < th) return;
+    const [r, c] = start.cell;
+    start = null;
+    if (Math.abs(dx) > Math.abs(dy)) trySwap(r, c, r, c + Math.sign(dx));
+    else trySwap(r, c, r + Math.sign(dy), c);
+  });
+  boardEl.addEventListener('pointerup', () => {
+    if (!start) return;
+    const [r, c] = start.cell;
+    start = null;
+    if (selected && Math.abs(selected[0] - r) + Math.abs(selected[1] - c) === 1) {
+      const [sr, sc] = selected;
+      setSelected(null);
+      trySwap(sr, sc, r, c);
+    } else if (selected && selected[0] === r && selected[1] === c) setSelected(null);
+    else setSelected([r, c]);
+  });
+  boardEl.addEventListener('pointercancel', () => { start = null; });
+
+  /* ================= Knöpfe ================= */
+  $('#play-btn').onclick = () => startLevel(save.level);
+  $('#back-btn').onclick = () => {
+    if (over || movesUsed === 0) return goGarden();
+    showModal('<h2>Level verlassen?</h2><p>Dein Fortschritt in diesem Level geht verloren.</p>',
+      [{ label: 'Weiterspielen', cls: 'primary' }, { label: 'Zum Garten', fn: goGarden }]);
+  };
+  $('#reset-btn').onclick = () => {
+    showModal('<h2>Alles zurücksetzen?</h2><p>Level, Sterne und Garten werden gelöscht.</p>',
+      [{ label: 'Abbrechen', cls: 'primary' },
+       { label: 'Ja, zurücksetzen', fn: () => { save = { level: 1, stars: 0, done: [] }; persist(); buildGarden(); renderGardenUI(); } }]);
+  };
+
+  buildGarden();
+  renderGardenUI();
+
+  // Für Tests
+  window.__kg = { get grid() { return grid; }, get goals() { return goals; }, get moves() { return moves; }, findMove, trySwap, get busy() { return busy; } };
+})();
