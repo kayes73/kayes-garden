@@ -35,3 +35,9 @@ Der Fortschritt wird im Browser gespeichert (localStorage).
 - `index.html` – Aufbau der Seite
 - `style.css` – Aussehen und Animationen
 - `game.js` – Spiellogik (Match-3, Level, Garten, Speicherstand)
+
+## Android-App (APK)
+
+Bei jedem Push auf `main` baut GitHub Actions (`.github/workflows/apk.yml`) automatisch eine APK.
+Sie liegt danach im Branch `apk` als `KayesGarten.apk` und zusätzlich als Artefakt im jeweiligen Actions-Lauf.
+Das Android-Projekt (eine WebView um das Spiel) liegt im Ordner `android/`.
