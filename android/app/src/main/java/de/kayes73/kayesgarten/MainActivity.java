@@ -1,6 +1,7 @@
 package de.kayes73.kayesgarten;
 
 import android.app.Activity;
+import android.content.pm.ActivityInfo;
 import android.graphics.Color;
 import android.os.Bundle;
 import android.webkit.WebSettings;
@@ -14,6 +15,10 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle state) {
         super.onCreate(state);
+        // Tablets dürfen drehen, Handys bleiben im Hochformat
+        setRequestedOrientation(getResources().getConfiguration().smallestScreenWidthDp >= 600
+            ? ActivityInfo.SCREEN_ORIENTATION_FULL_USER
+            : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
         getWindow().setStatusBarColor(Color.parseColor("#3f7d3a"));
         web = new WebView(this);
         WebSettings s = web.getSettings();

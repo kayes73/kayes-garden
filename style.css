@@ -209,3 +209,45 @@ footer { text-align: center; }
 @keyframes blast { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.2); opacity: 0; } }
 @keyframes fade { from { opacity: 1; } to { opacity: 0; } }
 @keyframes combo { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.5); } 25% { opacity: 1; transform: translate(-50%, -50%) scale(1.1); } 100% { opacity: 0; transform: translate(-50%, -90%) scale(1); } }
+
+/* ---------- Tablets ---------- */
+@media (min-width: 700px) {
+  .screen { max-width: 860px; }
+  #garden-screen .garden { width: min(100%, 640px); margin: 0 auto; }
+  .board-wrap { width: min(100%, calc(100dvh - 250px)); margin: 0 auto; }
+  .hud, .score, .help { width: min(100%, calc(100dvh - 250px)); margin-left: auto; margin-right: auto; }
+  .topbar h1 { font-size: 1.8rem; }
+  .gardener .bubble, .task { font-size: 1.1rem; }
+  .goal { font-size: 1.35rem; } .goal .ge { font-size: 1.9rem; }
+  .help { font-size: .95rem; }
+}
+
+/* Querformat auf großen Bildschirmen: Steuerung neben dem Spielfeld */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 560px) {
+  .screen { max-width: 1400px; }
+  #game-screen.active {
+    display: grid; align-content: center; justify-content: center; column-gap: 24px;
+    grid-template-columns: minmax(240px, 340px) auto;
+    grid-template-areas: "hud board" "score board" "help board" ". board";
+    grid-template-rows: auto auto auto 1fr;
+    height: 100dvh;
+  }
+  #game-screen .hud { grid-area: hud; width: auto; flex-wrap: wrap; }
+  #game-screen .hud-mid { flex-basis: 100%; order: 3; }
+  #game-screen .score { grid-area: score; width: auto; text-align: left; margin: 0; font-size: 1.1rem; }
+  #game-screen .help { grid-area: help; width: auto; text-align: left; }
+  #game-screen .board-wrap { grid-area: board; width: calc(100dvh - 30px); align-self: center; }
+  #garden-screen.active {
+    display: grid; column-gap: 24px; align-content: center; justify-content: center;
+    grid-template-columns: auto minmax(280px, 420px);
+    grid-template-areas: "garden top" "garden talk" "garden tasks" "garden play" "garden foot" "garden .";
+    grid-template-rows: auto auto auto auto auto 1fr;
+    height: 100dvh;
+  }
+  #garden-screen .topbar { grid-area: top; }
+  #garden-screen .garden { grid-area: garden; width: calc((100dvh - 30px) / 1.1); align-self: center; }
+  #garden-screen .gardener { grid-area: talk; }
+  #garden-screen .tasks { grid-area: tasks; }
+  #garden-screen .play-btn { grid-area: play; }
+  #garden-screen footer { grid-area: foot; }
+}
