@@ -32,67 +32,210 @@
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } }
 
   /* ================= Garten ================= */
-  const TASKS = [
-    { id: 'weeds', name: 'Unkraut jäten', cost: 1, say: 'Wow, das Unkraut ist weg! Jetzt sieht man wieder, wie schön der Garten mal war.' },
-    { id: 'path', name: 'Gartenweg legen', cost: 1, say: 'Ein richtiger Weg! Jetzt bleiben die Schuhe sauber.' },
-    { id: 'fountain', name: 'Brunnen reparieren', cost: 2, say: 'Hörst du das Plätschern? Der Brunnen läuft wieder!' },
-    { id: 'flowers', name: 'Blumenbeet pflanzen', cost: 1, say: 'Tulpen und Sonnenblumen – meine Lieblinge!' },
-    { id: 'bench', name: 'Bank aufstellen', cost: 1, say: 'Endlich ein Platz für eine Pause.' },
-    { id: 'tree', name: 'Apfelbaum pflanzen', cost: 2, say: 'In ein paar Jahren gibt es hier Apfelkuchen!' },
-    { id: 'pond', name: 'Teich anlegen', cost: 2, say: 'Schau mal, da ist schon eine Ente eingezogen!' },
-    { id: 'birds', name: 'Vogelhaus aufhängen', cost: 1, say: 'Die Vögel singen schon ihr Dankeslied.' },
-    { id: 'lanterns', name: 'Laternen aufstellen', cost: 1, say: 'Abends leuchtet der Garten jetzt so gemütlich.' },
-    { id: 'veggies', name: 'Gemüsebeet anlegen', cost: 2, say: 'Karotten und Salat – frisch aus dem eigenen Garten!' },
-    { id: 'hut', name: 'Gartenhütte bauen', cost: 2, say: 'Hier kommen alle Werkzeuge rein. Ordnung muss sein!' },
-    { id: 'roses', name: 'Rosenbogen am Eingang', cost: 2, say: 'Der Garten ist fertig! Danke, ohne dich hätte ich das nie geschafft. 💚' },
+  // Jeder Bereich hat eigene Aufgaben und Bildelemente.
+  // x/y in % der Fläche, s = Größe in % der Breite; before = verschwindet, wenn erledigt
+  const AREAS = [
+    {
+      id: 'main', name: 'Hauptgarten', full: 'Der Hauptgarten', bg: '',
+      intro: 'Hallo, ich bin Elisabeth! Mein Garten ist total verwildert. Hilfst du mir? Spiel Level, verdiene Sterne ⭐ und erledige damit Aufgaben.',
+      tasks: [
+        { id: 'weeds', name: 'Unkraut jäten', cost: 1, say: 'Wow, das Unkraut ist weg! Jetzt sieht man wieder, wie schön der Garten mal war.' },
+        { id: 'path', name: 'Gartenweg legen', cost: 1, say: 'Ein richtiger Weg! Jetzt bleiben die Schuhe sauber.' },
+        { id: 'fountain', name: 'Brunnen reparieren', cost: 2, say: 'Hörst du das Plätschern? Der Brunnen läuft wieder!' },
+        { id: 'flowers', name: 'Blumenbeet pflanzen', cost: 1, say: 'Tulpen und Sonnenblumen – meine Lieblinge!' },
+        { id: 'bench', name: 'Bank aufstellen', cost: 1, say: 'Endlich ein Platz für eine Pause.' },
+        { id: 'tree', name: 'Apfelbaum pflanzen', cost: 2, say: 'In ein paar Jahren gibt es hier Apfelkuchen!' },
+        { id: 'pond', name: 'Teich anlegen', cost: 2, say: 'Schau mal, da ist schon eine Ente eingezogen!' },
+        { id: 'birds', name: 'Vogelhaus aufhängen', cost: 1, say: 'Die Vögel singen schon ihr Dankeslied.' },
+        { id: 'lanterns', name: 'Laternen aufstellen', cost: 1, say: 'Abends leuchtet der Garten jetzt so gemütlich.' },
+        { id: 'veggies', name: 'Gemüsebeet anlegen', cost: 2, say: 'Karotten und Salat – frisch aus dem eigenen Garten!' },
+        { id: 'hut', name: 'Gartenhütte bauen', cost: 2, say: 'Hier kommen alle Werkzeuge rein. Ordnung muss sein!' },
+        { id: 'roses', name: 'Rosenbogen am Eingang', cost: 2, say: 'Der Hauptgarten ist fertig! 💚 Aber vor dem Haus wartet schon der Vorgarten auf uns …' },
+      ],
+      scene: [
+        { e: '🏡', x: 50, y: 9, s: 17 },
+        { task: 'path', kind: 'house-path', x: 50, y: 58, w: 12, h: 76 },
+        { task: 'weeds', before: true, e: '🌿', x: 22, y: 28, s: 8 },
+        { task: 'weeds', before: true, e: '🥀', x: 70, y: 22, s: 7 },
+        { task: 'weeds', before: true, e: '🍂', x: 48, y: 46, s: 7 },
+        { task: 'weeds', before: true, e: '🌿', x: 82, y: 50, s: 9 },
+        { task: 'weeds', before: true, e: '🌾', x: 14, y: 62, s: 8 },
+        { task: 'weeds', before: true, e: '🥀', x: 60, y: 76, s: 7 },
+        { task: 'weeds', before: true, e: '🍂', x: 30, y: 88, s: 7 },
+        { task: 'weeds', before: true, e: '🌾', x: 88, y: 84, s: 8 },
+        { task: 'fountain', e: '⛲', x: 50, y: 50, s: 17 },
+        { task: 'flowers', e: '🌷', x: 18, y: 32, s: 7 },
+        { task: 'flowers', e: '🌻', x: 26, y: 30, s: 8 },
+        { task: 'flowers', e: '🌷', x: 34, y: 33, s: 7 },
+        { task: 'flowers', e: '🌼', x: 22, y: 39, s: 6 },
+        { task: 'flowers', e: '🌸', x: 31, y: 40, s: 6 },
+        { task: 'bench', e: '🪑', x: 74, y: 33, s: 10 },
+        { task: 'tree', e: '🌳', x: 17, y: 62, s: 20 },
+        { task: 'tree', e: '🍎', x: 27, y: 70, s: 5 },
+        { task: 'pond', kind: 'pond', x: 78, y: 65, w: 32, h: 16 },
+        { task: 'pond', e: '🦆', x: 80, y: 63, s: 7 },
+        { task: 'birds', e: '🐦', x: 88, y: 18, s: 7 },
+        { task: 'birds', e: '🪺', x: 92, y: 26, s: 6 },
+        { task: 'lanterns', e: '🏮', x: 37, y: 74, s: 6 },
+        { task: 'lanterns', e: '🏮', x: 63, y: 74, s: 6 },
+        { task: 'lanterns', e: '🏮', x: 37, y: 24, s: 6 },
+        { task: 'lanterns', e: '🏮', x: 63, y: 24, s: 6 },
+        { task: 'veggies', e: '🥕', x: 12, y: 88, s: 7 },
+        { task: 'veggies', e: '🥬', x: 20, y: 90, s: 7 },
+        { task: 'veggies', e: '🥕', x: 28, y: 88, s: 7 },
+        { task: 'hut', e: '🛖', x: 84, y: 88, s: 15 },
+        { task: 'roses', e: '🌹', x: 42, y: 94, s: 6 },
+        { task: 'roses', e: '💐', x: 50, y: 92, s: 8 },
+        { task: 'roses', e: '🌹', x: 58, y: 94, s: 6 },
+      ],
+    },
+    {
+      id: 'front', name: 'Vorgarten', full: 'Der Vorgarten', bg: 'bg-front',
+      intro: 'Willkommen im Vorgarten! Hier sehen alle Nachbarn hin – machen wir ihn richtig schön.',
+      tasks: [
+        { id: 'f_leaves', name: 'Laub rechen', cost: 1, say: 'So viel Laub! Aber jetzt ist alles sauber.' },
+        { id: 'f_sun', name: 'Sonnenblumen am Haus', cost: 1, say: 'Die Sonnenblumen grüßen jeden, der vorbeikommt.' },
+        { id: 'f_hedge', name: 'Hecke pflanzen', cost: 2, say: 'Eine schöne grüne Hecke – das gibt Ruhe und Schatten.' },
+        { id: 'f_mail', name: 'Briefkasten aufstellen', cost: 1, say: 'Hoffentlich kommt bald Post von den Enkeln!' },
+        { id: 'f_lavender', name: 'Lavendel pflanzen', cost: 1, say: 'Riech mal – Lavendel duftet einfach herrlich.' },
+        { id: 'f_bird', name: 'Vogeltränke aufstellen', cost: 1, say: 'Die Tauben haben sie sofort entdeckt.' },
+        { id: 'f_hog', name: 'Igel-Unterschlupf bauen', cost: 1, say: 'Ein kleiner Igel ist schon eingezogen. Wie süß!' },
+        { id: 'f_bike', name: 'Fahrrad hinstellen', cost: 1, say: 'Morgen machen wir eine Radtour!' },
+        { id: 'f_pumpkin', name: 'Kürbisse am Eingang', cost: 2, say: 'Kürbisse vor der Tür – so gemütlich!' },
+        { id: 'f_sign', name: 'Willkommensschild', cost: 2, say: 'Der Vorgarten ist fertig! Jetzt gehen wir ins Gewächshaus …' },
+      ],
+      scene: [
+        { e: '🏠', x: 50, y: 13, s: 24 },
+        { kind: 'house-path', x: 50, y: 62, w: 14, h: 52 },
+        { kind: 'sidewalk', x: 50, y: 95, w: 100, h: 10 },
+        { task: 'f_leaves', before: true, e: '🍂', x: 18, y: 40, s: 7 },
+        { task: 'f_leaves', before: true, e: '🍁', x: 70, y: 35, s: 7 },
+        { task: 'f_leaves', before: true, e: '🍂', x: 40, y: 70, s: 7 },
+        { task: 'f_leaves', before: true, e: '🍁', x: 82, y: 62, s: 7 },
+        { task: 'f_leaves', before: true, e: '🍂', x: 25, y: 84, s: 7 },
+        { task: 'f_leaves', before: true, e: '🍁', x: 60, y: 52, s: 6 },
+        { task: 'f_sun', e: '🌻', x: 22, y: 22, s: 7 },
+        { task: 'f_sun', e: '🌻', x: 30, y: 20, s: 7 },
+        { task: 'f_sun', e: '🌻', x: 70, y: 20, s: 7 },
+        { task: 'f_sun', e: '🌻', x: 78, y: 22, s: 7 },
+        { task: 'f_hedge', e: '🌲', x: 7, y: 32, s: 12 },
+        { task: 'f_hedge', e: '🌲', x: 7, y: 52, s: 12 },
+        { task: 'f_hedge', e: '🌲', x: 7, y: 72, s: 12 },
+        { task: 'f_hedge', e: '🌲', x: 93, y: 32, s: 12 },
+        { task: 'f_hedge', e: '🌲', x: 93, y: 52, s: 12 },
+        { task: 'f_hedge', e: '🌲', x: 93, y: 72, s: 12 },
+        { task: 'f_mail', e: '📫', x: 66, y: 84, s: 9 },
+        { task: 'f_lavender', e: '🪻', x: 24, y: 50, s: 7 },
+        { task: 'f_lavender', e: '🪻', x: 31, y: 54, s: 7 },
+        { task: 'f_lavender', e: '🪻', x: 38, y: 50, s: 7 },
+        { task: 'f_bird', e: '🕊️', x: 74, y: 46, s: 9 },
+        { task: 'f_hog', e: '🪵', x: 79, y: 74, s: 8 },
+        { task: 'f_hog', e: '🦔', x: 86, y: 76, s: 6 },
+        { task: 'f_bike', e: '🚲', x: 24, y: 72, s: 11 },
+        { task: 'f_pumpkin', e: '🎃', x: 42, y: 30, s: 6 },
+        { task: 'f_pumpkin', e: '🎃', x: 58, y: 30, s: 6 },
+        { task: 'f_sign', e: '🪧', x: 36, y: 86, s: 9 },
+      ],
+    },
+    {
+      id: 'glass', name: 'Gewächshaus', full: 'Das Gewächshaus', bg: 'bg-glass',
+      intro: 'Das alte Gewächshaus! Hier wachsen bald Tomaten, Erdbeeren und Kräuter.',
+      tasks: [
+        { id: 'g_web', name: 'Spinnweben entfernen', cost: 1, say: 'Puh, die Spinnen sind ausgezogen. Jetzt kommt wieder Licht rein!' },
+        { id: 'g_pots', name: 'Pflanztöpfe aufstellen', cost: 1, say: 'Die Töpfe stehen bereit für neue Pflanzen.' },
+        { id: 'g_tomato', name: 'Tomaten pflanzen', cost: 2, say: 'Bald gibt es frischen Tomatensalat!' },
+        { id: 'g_berry', name: 'Erdbeeren setzen', cost: 1, say: 'Erdbeeren! Eine für dich, eine für mich …' },
+        { id: 'g_herbs', name: 'Kräuterbeet anlegen', cost: 1, say: 'Petersilie, Schnittlauch, Basilikum – alles da.' },
+        { id: 'g_cactus', name: 'Kakteen umtopfen', cost: 1, say: 'Vorsicht, die pieksen!' },
+        { id: 'g_bucket', name: 'Wassereimer bereitstellen', cost: 1, say: 'Gießen nicht vergessen!' },
+        { id: 'g_pepper', name: 'Paprika ziehen', cost: 2, say: 'Grüne Paprika – knackig und gesund.' },
+        { id: 'g_orchid', name: 'Hibiskus pflegen', cost: 2, say: 'Schau, wie die Blüten leuchten!' },
+        { id: 'g_bees', name: 'Bienenhotel aufhängen', cost: 2, say: 'Das Gewächshaus ist fertig! Zum Schluss machen wir es uns im Wintergarten gemütlich …' },
+      ],
+      scene: [
+        { task: 'g_web', before: true, e: '🕸️', x: 10, y: 10, s: 10 },
+        { task: 'g_web', before: true, e: '🕸️', x: 90, y: 12, s: 10 },
+        { task: 'g_web', before: true, e: '🕸️', x: 50, y: 8, s: 9 },
+        { task: 'g_web', before: true, e: '🕸️', x: 15, y: 56, s: 9 },
+        { task: 'g_web', before: true, e: '🕸️', x: 86, y: 50, s: 9 },
+        { task: 'g_pots', e: '🪴', x: 20, y: 82, s: 10 },
+        { task: 'g_pots', e: '🪴', x: 50, y: 84, s: 10 },
+        { task: 'g_pots', e: '🪴', x: 80, y: 82, s: 10 },
+        { task: 'g_tomato', e: '🍅', x: 14, y: 40, s: 7 },
+        { task: 'g_tomato', e: '🍅', x: 22, y: 46, s: 7 },
+        { task: 'g_tomato', e: '🍅', x: 12, y: 50, s: 6 },
+        { task: 'g_berry', e: '🍓', x: 40, y: 40, s: 6 },
+        { task: 'g_berry', e: '🍓', x: 47, y: 45, s: 6 },
+        { task: 'g_berry', e: '🍓', x: 54, y: 40, s: 6 },
+        { task: 'g_herbs', e: '🌿', x: 30, y: 64, s: 7 },
+        { task: 'g_herbs', e: '🌱', x: 38, y: 66, s: 7 },
+        { task: 'g_herbs', e: '🌿', x: 46, y: 64, s: 7 },
+        { task: 'g_cactus', e: '🌵', x: 66, y: 63, s: 9 },
+        { task: 'g_cactus', e: '🌵', x: 75, y: 65, s: 7 },
+        { task: 'g_bucket', e: '🪣', x: 35, y: 90, s: 7 },
+        { task: 'g_pepper', e: '🫑', x: 75, y: 38, s: 7 },
+        { task: 'g_pepper', e: '🫑', x: 82, y: 43, s: 6 },
+        { task: 'g_orchid', e: '🌺', x: 62, y: 22, s: 7 },
+        { task: 'g_orchid', e: '🌺', x: 70, y: 27, s: 6 },
+        { task: 'g_bees', e: '🐝', x: 86, y: 26, s: 6 },
+        { task: 'g_bees', e: '🐝', x: 91, y: 33, s: 5 },
+      ],
+    },
+    {
+      id: 'winter', name: 'Wintergarten', full: 'Der Wintergarten', bg: 'bg-winter',
+      intro: 'Der Wintergarten! Hier sitzen wir, wenn es draußen kalt ist. Aber erst muss das Gerümpel raus.',
+      tasks: [
+        { id: 'w_boxes', name: 'Gerümpel wegräumen', cost: 1, say: 'Endlich Platz! Jetzt richten wir alles schön ein.' },
+        { id: 'w_lights', name: 'Lichterkette aufhängen', cost: 1, say: 'Wie das funkelt!' },
+        { id: 'w_sofa', name: 'Sofa hineinstellen', cost: 2, say: 'Herrlich bequem. Hier halte ich mein Mittagsschläfchen.' },
+        { id: 'w_tea', name: 'Teetisch decken', cost: 1, say: 'Eine Tasse Tee gefällig?' },
+        { id: 'w_books', name: 'Bücherregal einräumen', cost: 1, say: 'Meine Lieblingsromane haben endlich einen Platz.' },
+        { id: 'w_lemon', name: 'Zitronenbäumchen', cost: 2, say: 'Ein Hauch Süden mitten im Winter!' },
+        { id: 'w_stove', name: 'Ofen anheizen', cost: 2, say: 'Schön warm hier drin.' },
+        { id: 'w_cat', name: 'Platz für die Katze', cost: 1, say: 'Die Katze hat sich sofort eingerollt. 🐾' },
+        { id: 'w_tree', name: 'Weihnachtsbaum schmücken', cost: 2, say: 'Frohe Weihnachten! 🎄' },
+        { id: 'w_photos', name: 'Familienfotos aufhängen', cost: 2, say: 'Alles ist fertig – der schönste Garten weit und breit. Danke, dass du mir geholfen hast! 💚' },
+      ],
+      scene: [
+        { e: '🪟', x: 20, y: 18, s: 18 },
+        { e: '🪟', x: 50, y: 18, s: 18 },
+        { e: '🪟', x: 80, y: 18, s: 18 },
+        { task: 'w_boxes', before: true, e: '📦', x: 15, y: 72, s: 10 },
+        { task: 'w_boxes', before: true, e: '📦', x: 32, y: 82, s: 9 },
+        { task: 'w_boxes', before: true, e: '📦', x: 70, y: 76, s: 10 },
+        { task: 'w_boxes', before: true, e: '📦', x: 86, y: 86, s: 9 },
+        { task: 'w_boxes', before: true, e: '🧺', x: 52, y: 70, s: 8 },
+        ...[10, 20, 30, 40, 50, 60, 70, 80, 90].map((x, i) => ({ task: 'w_lights', e: '✨', x, y: i % 2 ? 6 : 4, s: 5 })),
+        { task: 'w_sofa', e: '🛋️', x: 32, y: 74, s: 22 },
+        { task: 'w_tea', e: '☕', x: 55, y: 80, s: 6 },
+        { task: 'w_tea', e: '🫖', x: 62, y: 79, s: 7 },
+        { task: 'w_books', e: '📚', x: 9, y: 52, s: 12 },
+        { task: 'w_lemon', e: '🪴', x: 86, y: 68, s: 13 },
+        { task: 'w_lemon', e: '🍋', x: 83, y: 57, s: 5 },
+        { task: 'w_lemon', e: '🍋', x: 89, y: 60, s: 5 },
+        { task: 'w_stove', e: '🔥', x: 68, y: 56, s: 10 },
+        { task: 'w_cat', e: '🐈', x: 46, y: 90, s: 10 },
+        { task: 'w_tree', e: '🎄', x: 26, y: 46, s: 18 },
+        { task: 'w_photos', e: '🖼️', x: 52, y: 38, s: 8 },
+        { task: 'w_photos', e: '🖼️', x: 63, y: 36, s: 7 },
+      ],
+    },
   ];
-  const TASK_BY_ID = Object.fromEntries(TASKS.map((t) => [t.id, t]));
-
-  // x/y in % der Gartenfläche, s = Größe in % der Gartenbreite
-  const SCENE = [
-    { e: '🏡', x: 50, y: 9, s: 17 },
-    { task: 'path', kind: 'house-path', x: 50, y: 58, w: 12, h: 76 },
-    { task: 'weeds', before: true, e: '🌿', x: 22, y: 28, s: 8 },
-    { task: 'weeds', before: true, e: '🥀', x: 70, y: 22, s: 7 },
-    { task: 'weeds', before: true, e: '🍂', x: 48, y: 46, s: 7 },
-    { task: 'weeds', before: true, e: '🌿', x: 82, y: 50, s: 9 },
-    { task: 'weeds', before: true, e: '🌾', x: 14, y: 62, s: 8 },
-    { task: 'weeds', before: true, e: '🥀', x: 60, y: 76, s: 7 },
-    { task: 'weeds', before: true, e: '🍂', x: 30, y: 88, s: 7 },
-    { task: 'weeds', before: true, e: '🌾', x: 88, y: 84, s: 8 },
-    { task: 'fountain', e: '⛲', x: 50, y: 50, s: 17 },
-    { task: 'flowers', e: '🌷', x: 18, y: 32, s: 7 },
-    { task: 'flowers', e: '🌻', x: 26, y: 30, s: 8 },
-    { task: 'flowers', e: '🌷', x: 34, y: 33, s: 7 },
-    { task: 'flowers', e: '🌼', x: 22, y: 39, s: 6 },
-    { task: 'flowers', e: '🌸', x: 31, y: 40, s: 6 },
-    { task: 'bench', e: '🪑', x: 74, y: 33, s: 10 },
-    { task: 'tree', e: '🌳', x: 17, y: 62, s: 20 },
-    { task: 'tree', e: '🍎', x: 27, y: 70, s: 5 },
-    { task: 'pond', kind: 'pond', x: 78, y: 65, w: 32, h: 16 },
-    { task: 'pond', e: '🦆', x: 80, y: 63, s: 7 },
-    { task: 'birds', e: '🐦', x: 88, y: 18, s: 7 },
-    { task: 'birds', e: '🪺', x: 92, y: 26, s: 6 },
-    { task: 'lanterns', e: '🏮', x: 37, y: 74, s: 6 },
-    { task: 'lanterns', e: '🏮', x: 63, y: 74, s: 6 },
-    { task: 'lanterns', e: '🏮', x: 37, y: 24, s: 6 },
-    { task: 'lanterns', e: '🏮', x: 63, y: 24, s: 6 },
-    { task: 'veggies', e: '🥕', x: 12, y: 88, s: 7 },
-    { task: 'veggies', e: '🥬', x: 20, y: 90, s: 7 },
-    { task: 'veggies', e: '🥕', x: 28, y: 88, s: 7 },
-    { task: 'hut', e: '🛖', x: 84, y: 88, s: 15 },
-    { task: 'roses', e: '🌹', x: 42, y: 94, s: 6 },
-    { task: 'roses', e: '💐', x: 50, y: 92, s: 8 },
-    { task: 'roses', e: '🌹', x: 58, y: 94, s: 6 },
-  ];
+  const TASK_BY_ID = Object.fromEntries(AREAS.flatMap((a) => a.tasks).map((t) => [t.id, t]));
 
   const gardenEl = $('#garden');
   const sceneEls = [];
+  const areaDone = (a) => a.tasks.every((t) => save.done.includes(t.id));
+  // Aktueller Bereich = erster nicht fertiger (oder der letzte)
+  const currentArea = () => { const i = AREAS.findIndex((a) => !areaDone(a)); return i < 0 ? AREAS.length - 1 : i; };
+  let viewArea = currentArea();
 
   function buildGarden() {
+    const area = AREAS[viewArea];
+    gardenEl.className = 'garden ' + area.bg;
     gardenEl.innerHTML = '';
     sceneEls.length = 0;
-    for (const it of SCENE) {
+    for (const it of area.scene) {
       const el = document.createElement('div');
       el.className = 'item' + (it.kind ? ' ' + it.kind : '');
       el.style.left = it.x + '%';
@@ -116,7 +259,8 @@
         if (justDone === it.task) { el.classList.remove('appear'); void el.offsetWidth; el.classList.add('appear'); }
       }
     }
-    const p = save.done.length / TASKS.length;
+    const tasks = AREAS[viewArea].tasks;
+    const p = tasks.filter((t) => done.has(t.id)).length / tasks.length;
     gardenEl.style.filter = `saturate(${0.45 + 0.55 * p}) brightness(${0.9 + 0.1 * p})`;
     if (justDone) sparkles();
   }
@@ -137,12 +281,29 @@
   function renderGardenUI(message) {
     $('#star-count').textContent = '⭐ ' + save.stars;
     $('#play-btn').textContent = '▶ Level ' + save.level;
+    const cur = currentArea();
+    const area = AREAS[viewArea];
+    $('#area-name').textContent = `${area.name} (${viewArea + 1}/${AREAS.length})`;
+    $('#area-prev').disabled = viewArea === 0;
+    $('#area-next').disabled = viewArea >= cur;
+    $('#area-next').textContent = viewArea >= cur && viewArea < AREAS.length - 1 ? '🔒' : '▶';
     const done = new Set(save.done);
-    const open = TASKS.filter((t) => !done.has(t.id)).slice(0, 3);
+    const open = area.tasks.filter((t) => !done.has(t.id)).slice(0, 3);
     const box = $('#tasks');
     box.innerHTML = '';
     if (!open.length) {
-      box.innerHTML = '<div class="task alldone">🎉 Der Garten ist komplett! Spiel weiter für Punkte und Spaß.</div>';
+      const next = AREAS[viewArea + 1];
+      if (next) {
+        const row = document.createElement('div');
+        row.className = 'task alldone';
+        const b = document.createElement('button');
+        b.textContent = `Weiter zum ${next.name} ▶`;
+        b.onclick = () => showArea(viewArea + 1);
+        row.appendChild(b);
+        box.appendChild(row);
+      } else {
+        box.innerHTML = '<div class="task alldone">🎉 Alle Bereiche sind fertig! Spiel weiter für Punkte und Spaß.</div>';
+      }
     }
     for (const t of open) {
       const row = document.createElement('div');
@@ -157,13 +318,22 @@
     }
     let msg = message;
     if (!msg) {
-      if (!save.done.length && save.level === 1) msg = 'Hallo, ich bin Elisabeth! Mein Garten ist total verwildert. Hilfst du mir? Spiel Level, verdiene Sterne ⭐ und erledige damit Aufgaben.';
-      else if (open.length && save.stars < open[0].cost) msg = 'Wir brauchen mehr Sterne. Spiel das nächste Level!';
-      else if (open.length) msg = `Wir haben genug Sterne für „${open[0].name}“. Legen wir los?`;
-      else msg = 'Der Garten ist wunderschön geworden. Lust auf noch ein Level?';
+      const started = area.tasks.some((t) => done.has(t.id));
+      if (!open.length) msg = viewArea < AREAS.length - 1 ? `${area.full} ist fertig. Schau dir den nächsten Bereich an!` : 'Alles ist wunderschön geworden. Lust auf noch ein Level?';
+      else if (!started) msg = area.intro;
+      else if (save.stars < open[0].cost) msg = 'Wir brauchen mehr Sterne. Spiel das nächste Level!';
+      else msg = `Wir haben genug Sterne für „${open[0].name}“. Legen wir los?`;
     }
     $('#bubble').textContent = msg;
   }
+
+  function showArea(i) {
+    viewArea = Math.max(0, Math.min(i, currentArea()));
+    buildGarden();
+    renderGardenUI();
+  }
+  $('#area-prev').onclick = () => showArea(viewArea - 1);
+  $('#area-next').onclick = () => showArea(viewArea + 1);
 
   function doTask(t) {
     if (save.stars < t.cost || save.done.includes(t.id)) return;
@@ -626,6 +796,7 @@
   function goGarden() {
     over = true; clearHint();
     showScreen('garden');
+    if (viewArea !== currentArea()) { viewArea = currentArea(); buildGarden(); }
     renderGardenUI();
   }
 
@@ -696,7 +867,7 @@
   $('#reset-btn').onclick = () => {
     showModal('<h2>Alles zurücksetzen?</h2><p>Level, Sterne und Garten werden gelöscht.</p>',
       [{ label: 'Abbrechen', cls: 'primary' },
-       { label: 'Ja, zurücksetzen', fn: () => { save = { level: 1, stars: 0, done: [] }; persist(); buildGarden(); renderGardenUI(); } }]);
+       { label: 'Ja, zurücksetzen', fn: () => { save = { level: 1, stars: 0, done: [] }; persist(); viewArea = 0; buildGarden(); renderGardenUI(); } }]);
   };
 
   buildGarden();

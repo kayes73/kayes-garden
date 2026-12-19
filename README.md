@@ -25,8 +25,9 @@ Danach ist das Spiel unter `https://kayes73.github.io/kayes-garden/` erreichbar.
 | Regenbogen + Spezialstein | Alle Steine dieser Farbe werden zu Spezialsteinen |
 | Regenbogen + Regenbogen | Ganzes Spielfeld |
 
-Jedes gewonnene Level bringt ⭐ 1 Stern. Mit Sternen erledigst du Gartenaufgaben
-(Unkraut jäten, Brunnen reparieren, Teich anlegen …). Die Level gehen endlos weiter und werden langsam schwerer.
+Jedes gewonnene Level bringt ⭐ 1 Stern. Mit Sternen erledigst du Aufgaben in vier Bereichen:
+Hauptgarten, Vorgarten, Gewächshaus und Wintergarten (zusammen 42 Aufgaben, 60 Sterne).
+Ein neuer Bereich wird frei, sobald der vorige fertig ist. Die Level gehen endlos weiter und werden langsam schwerer.
 
 Der Fortschritt wird im Browser gespeichert (localStorage).
 

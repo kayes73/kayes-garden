@@ -88,6 +88,31 @@ button { font: inherit; cursor: pointer; }
 footer { text-align: center; }
 .link { background: none; border: 0; color: #4a6a40; text-decoration: underline; font-size: .8rem; }
 
+.area-nav { display: flex; align-items: center; gap: 10px; }
+.area-nav #area-name { flex: 1; text-align: center; font-weight: 700; font-size: 1.05rem; color: #24501f; }
+.area-nav .round { width: 40px; height: 40px; font-size: 1rem; }
+.area-nav .round:disabled { opacity: .4; cursor: default; }
+.task.alldone button { padding: 8px 16px; }
+.garden.bg-front {
+  background:
+    repeating-linear-gradient(45deg, rgba(0,0,0,.03) 0 6px, transparent 6px 12px),
+    linear-gradient(#a6d47f, #74b257);
+}
+.garden .sidewalk { background: repeating-linear-gradient(90deg, #c9c2b5 0 9%, #b5ad9f 9% 9.6%); border-radius: 0; }
+.garden.bg-glass {
+  border-color: #7a8f8a;
+  background:
+    linear-gradient(90deg, rgba(255,255,255,.55) 0 1.2%, transparent 1.2%) 0 0 / 25% 100%,
+    linear-gradient(rgba(255,255,255,.55) 0 1.2%, transparent 1.2%) 0 0 / 100% 24%,
+    linear-gradient(#dff3ee 0 74%, #9b7350 74%);
+}
+.garden.bg-winter {
+  border-color: #8a5a32;
+  background:
+    repeating-linear-gradient(90deg, rgba(0,0,0,.07) 0 .4%, transparent .4% 12.5%),
+    linear-gradient(#f7e9d3 0 62%, #c48d5a 62%);
+}
+
 /* ---------- Spiel ---------- */
 .hud { display: flex; align-items: center; gap: 10px; }
 .round {
@@ -242,12 +267,13 @@ footer { text-align: center; }
   #garden-screen.active {
     display: grid; column-gap: 24px; align-content: center; justify-content: center;
     grid-template-columns: auto minmax(280px, 420px);
-    grid-template-areas: "garden top" "garden talk" "garden tasks" "garden play" "garden foot" "garden .";
-    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-areas: "garden top" "garden nav" "garden talk" "garden tasks" "garden play" "garden foot" "garden .";
+    grid-template-rows: auto auto auto auto auto auto 1fr;
     height: 100dvh;
   }
   #garden-screen .topbar { grid-area: top; }
   #garden-screen .garden { grid-area: garden; width: calc((100dvh - 30px) / 1.1); align-self: center; }
+  #garden-screen .area-nav { grid-area: nav; }
   #garden-screen .gardener { grid-area: talk; }
   #garden-screen .tasks { grid-area: tasks; }
   #garden-screen .play-btn { grid-area: play; }
