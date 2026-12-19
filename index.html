@@ -14,7 +14,7 @@
   <section id="garden-screen" class="screen active">
     <header class="topbar">
       <h1>🌿 Elisabeth's Garten</h1>
-      <div class="stars" id="star-count">⭐ 0</div>
+      <div class="wallet"><div class="stars" id="coin-count">🪙 0</div><div class="stars" id="star-count">⭐ 0</div></div>
     </header>
 
     <div class="area-nav">
@@ -57,6 +57,7 @@
     <div class="tasks" id="tasks"></div>
 
     <button class="play-btn" id="play-btn">▶ Level 1</button>
+    <button class="market-btn" id="market-btn">🧺 Ernte &amp; Markt <span id="market-badge" class="badge hidden"></span></button>
 
     <footer>
       <button id="reset-btn" class="link">Fortschritt zurücksetzen</button>
@@ -77,6 +78,22 @@
     <div class="board-wrap"><div id="board"></div></div>
     <p class="help">Tausche zwei benachbarte Steine, um 3 oder mehr gleiche in eine Reihe zu bringen.<br>
       4 in einer Reihe = Rakete · L/T-Form = Bombe · 5 in einer Reihe = Regenbogen 🌈</p>
+  </section>
+
+  <!-- Ernte & Markt -->
+  <section id="market-screen" class="screen">
+    <header class="topbar">
+      <button id="market-back" class="round" aria-label="Zurück zum Garten">🏡</button>
+      <h1>Ernte &amp; Markt</h1>
+      <div class="stars" id="coin-count2">🪙 0</div>
+    </header>
+    <nav class="tabs">
+      <button data-tab="harvest">🧺 Ernte</button>
+      <button data-tab="orders">📜 Aufträge</button>
+      <button data-tab="shop">🏪 Laden</button>
+      <button data-tab="store">🎒 Lager</button>
+    </nav>
+    <div id="market-body"></div>
   </section>
 
   <div id="modal" class="modal hidden"><div class="card" id="modal-card"></div></div>

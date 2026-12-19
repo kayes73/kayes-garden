@@ -29,6 +29,14 @@ Jedes gewonnene Level bringt ⭐ 1 Stern. Mit Sternen erledigst du Aufgaben in v
 Hauptgarten, Vorgarten, Gewächshaus und Wintergarten (zusammen 42 Aufgaben, 60 Sterne).
 Ein neuer Bereich wird frei, sobald der vorige fertig ist. Die Level gehen endlos weiter und werden langsam schwerer.
 
+### Ernte, Markt & Quests
+
+- Blumenbeet, Apfelbaum, Gemüsebeet, Tomaten, Erdbeeren, Kräuter, Bienen und Zitronen liefern nach Erledigung ihrer Aufgabe regelmäßig Ernte (echte Zeit, läuft auch, wenn das Spiel zu ist). Reife Pflanzen wackeln im Garten und lassen sich antippen.
+- Nachbarn schicken Bestellungen: Ernte liefern → Münzen 🪙, manchmal +1 ⭐.
+- Quests für zwischendurch (z. B. „Räume 40 🌸 ab“) werden beim Spielen erfüllt.
+- Im Laden gibt es Erweiterungen: Hühnerstall, Kirschbaum, Ziege, Flamingo, Dünger, Erntekorb, Glücksklee (+2 Züge), Startbombe.
+- Jedes gewonnene Level bringt zusätzlich 15 🪙.
+
 Der Fortschritt wird im Browser gespeichert (localStorage).
 
 ## Dateien

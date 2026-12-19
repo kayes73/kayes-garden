@@ -24,7 +24,7 @@
 
   /* ================= Speicherstand ================= */
   function loadSave() {
-    const def = { level: 1, stars: 0, done: [] };
+    const def = { level: 1, stars: 0, done: [], coins: 0, inv: {}, prod: {}, owned: [], orders: [], quests: [] };
     try { return Object.assign(def, JSON.parse(localStorage.getItem(SAVE_KEY)) || {}); }
     catch (e) { return def; }
   }
@@ -87,6 +87,12 @@
         { task: 'roses', e: '🌹', x: 42, y: 94, s: 6 },
         { task: 'roses', e: '💐', x: 50, y: 92, s: 8 },
         { task: 'roses', e: '🌹', x: 58, y: 94, s: 6 },
+        { buy: 'x_chicken', e: '🐓', x: 66, y: 89, s: 8 },
+        { buy: 'x_chicken', e: '🐣', x: 72, y: 93, s: 5 },
+        { buy: 'x_cherry', e: '🌳', x: 88, y: 43, s: 12 },
+        { buy: 'x_cherry', e: '🍒', x: 92, y: 47, s: 5 },
+        { buy: 'x_goat', e: '🐐', x: 34, y: 57, s: 8 },
+        { buy: 'x_flamingo', e: '🦩', x: 62, y: 56, s: 8 },
       ],
     },
     {
@@ -251,6 +257,7 @@
   function refreshGarden(justDone) {
     const done = new Set(save.done);
     for (const { it, el } of sceneEls) {
+      if (it.buy) { el.style.display = save.owned.includes(it.buy) ? '' : 'none'; continue; }
       if (!it.task) continue;
       const isDone = done.has(it.task);
       if (it.before) el.classList.toggle('gone', isDone);
@@ -263,6 +270,7 @@
     const p = tasks.filter((t) => done.has(t.id)).length / tasks.length;
     gardenEl.style.filter = `saturate(${0.45 + 0.55 * p}) brightness(${0.9 + 0.1 * p})`;
     if (justDone) sparkles();
+    if (typeof markRipe === 'function') markRipe();
   }
 
   function sparkles() {
@@ -279,7 +287,7 @@
   }
 
   function renderGardenUI(message) {
-    $('#star-count').textContent = '⭐ ' + save.stars;
+    updateWallet();
     $('#play-btn').textContent = '▶ Level ' + save.level;
     const cur = currentArea();
     const area = AREAS[viewArea];
@@ -342,6 +350,7 @@
     persist();
     refreshGarden(t.id);
     renderGardenUI(TASK_BY_ID[t.id].say);
+    fillOrders();
     const sc = $('#star-count'); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
   }
 
@@ -392,13 +401,18 @@
 
   function startLevel(n) {
     L = makeLevel(n);
-    moves = L.moves; score = 0; movesUsed = 0; extraUsed = false;
+    moves = L.moves + (has('u_clover') ? 2 : 0); score = 0; movesUsed = 0; extraUsed = false;
     goals = L.goals.map((g) => ({ type: g.type, left: g.need }));
     buildBoard();
+    if (has('u_bomb')) {
+      const cand = grid.flat().filter((t) => typeof t.t === 'number' && t.t >= 0);
+      const t = cand[Math.floor(Math.random() * cand.length)];
+      t.s = 'bomb'; updateEl(t);
+    }
     showScreen('game');
     updateHUD();
     over = false; busy = true;
-    showModal(`<h2>Level ${n}</h2><p>Sammle in <b>${L.moves} Zügen</b>:</p><div class="goals">${goalsHTML()}</div>`,
+    showModal(`<h2>Level ${n}</h2><p>Sammle in <b>${moves} Zügen</b>${has('u_clover') ? ' (inkl. 🍀 +2)' : ''}:</p><div class="goals">${goalsHTML()}</div>`,
       [{ label: 'Los geht’s!', cls: 'primary', fn: () => { busy = false; scheduleHint(); } }]);
   }
 
@@ -540,6 +554,7 @@
 
   function collect(t) {
     for (const g of goals) if (g.type === t && g.left > 0) { g.left--; break; }
+    if (t === 'box') questAdd('box'); else if (typeof t === 'number' && t >= 0) questAdd('color', t);
   }
 
   async function clearCells(keys, opts = {}) {
@@ -587,6 +602,7 @@
       if (tile && tile.t !== 'box') {
         tile.s = cr.s;
         if (cr.s === 'rainbow') tile.t = -1;
+        questAdd('special');
         updateEl(tile);
         tile.el.classList.add('born');
       }
@@ -707,6 +723,7 @@
   function useMove() { moves--; movesUsed++; updateHUD(); }
 
   async function afterTurn() {
+    persist();
     if (goals.every((g) => g.left <= 0)) return win();
     if (moves <= 0) return lose();
     if (!findMove()) await reshuffle();
@@ -744,8 +761,10 @@
     await sleep(350);
     save.level = L.n + 1;
     save.stars += 1;
+    save.coins += 15;
+    questAdd('win');
     persist();
-    showModal(`<h2>Geschafft! 🎉</h2><div class="big">⭐</div><p>+1 Stern für den Garten<br>Punkte: <b>${score}</b>${bonus ? ` (inkl. ${bonus} Bonus für übrige Züge)` : ''}</p>`,
+    showModal(`<h2>Geschafft! 🎉</h2><div class="big">⭐</div><p>+1 Stern für den Garten · +15 🪙<br>Punkte: <b>${score}</b>${bonus ? ` (inkl. ${bonus} Bonus für übrige Züge)` : ''}</p>`,
       [{ label: 'Zum Garten', cls: 'gold', fn: goGarden },
        { label: `Weiter mit Level ${save.level}`, cls: 'primary', fn: () => startLevel(save.level) }]);
   }
@@ -788,9 +807,10 @@
     $('#modal').classList.remove('hidden');
   }
 
+  let activeScreen = 'garden';
   function showScreen(name) {
-    $('#garden-screen').classList.toggle('active', name === 'garden');
-    $('#game-screen').classList.toggle('active', name === 'game');
+    activeScreen = name;
+    for (const n of ['garden', 'game', 'market']) $('#' + n + '-screen').classList.toggle('active', name === n);
     window.scrollTo(0, 0);
   }
   function goGarden() {
@@ -857,6 +877,268 @@
   });
   boardEl.addEventListener('pointercancel', () => { start = null; });
 
+  /* ================= Ernte, Markt & Quests ================= */
+  const ITEMS = {
+    '💐': { n: 'Blumensträuße', p: 3 }, '🍎': { n: 'Äpfel', p: 4 }, '🥕': { n: 'Gemüse', p: 3 },
+    '🍅': { n: 'Tomaten', p: 3 }, '🍓': { n: 'Erdbeeren', p: 5 }, '🌿': { n: 'Kräuter', p: 2 },
+    '🍯': { n: 'Honig', p: 15 }, '🍋': { n: 'Zitronen', p: 6 }, '🥚': { n: 'Eier', p: 4 },
+    '🍒': { n: 'Kirschen', p: 6 }, '🧀': { n: 'Ziegenkäse', p: 12 },
+  };
+  // Was wächst: freigeschaltet durch eine Gartenaufgabe (task) oder einen Kauf im Laden (buy)
+  const PRODUCERS = [
+    { id: 'p_flower', task: 'flowers', item: '💐', name: 'Blumenbeet', min: 3, yield: 2 },
+    { id: 'p_apple', task: 'tree', item: '🍎', name: 'Apfelbaum', min: 10, yield: 3 },
+    { id: 'p_veg', task: 'veggies', item: '🥕', name: 'Gemüsebeet', min: 8, yield: 3 },
+    { id: 'p_egg', buy: 'x_chicken', item: '🥚', name: 'Hühnerstall', min: 6, yield: 3 },
+    { id: 'p_cherry', buy: 'x_cherry', item: '🍒', name: 'Kirschbaum', min: 10, yield: 3 },
+    { id: 'p_cheese', buy: 'x_goat', item: '🧀', name: 'Ziege', min: 15, yield: 1 },
+    { id: 'p_tom', task: 'g_tomato', item: '🍅', name: 'Tomaten', min: 6, yield: 3 },
+    { id: 'p_berry', task: 'g_berry', item: '🍓', name: 'Erdbeeren', min: 5, yield: 2 },
+    { id: 'p_herb', task: 'g_herbs', item: '🌿', name: 'Kräuterbeet', min: 4, yield: 2 },
+    { id: 'p_honey', task: 'g_bees', item: '🍯', name: 'Bienenhotel', min: 20, yield: 1 },
+    { id: 'p_lemon', task: 'w_lemon', item: '🍋', name: 'Zitronenbäumchen', min: 12, yield: 2 },
+  ];
+  const SHOP = [
+    { id: 'x_flamingo', e: '🦩', name: 'Flamingo-Deko', cost: 40, desc: 'Ein rosa Hingucker am Teich.' },
+    { id: 'x_chicken', e: '🐓', name: 'Hühnerstall', cost: 60, desc: 'Legt alle 6 Min. 3 🥚.' },
+    { id: 'u_clover', e: '🍀', name: 'Glücksklee', cost: 120, desc: '+2 Züge in jedem Level.' },
+    { id: 'x_cherry', e: '🍒', name: 'Kirschbaum', cost: 120, desc: 'Alle 10 Min. 3 🍒.' },
+    { id: 'u_fert', e: '🧪', name: 'Dünger', cost: 150, desc: 'Alles wächst doppelt so schnell.' },
+    { id: 'u_basket', e: '🧺', name: 'Großer Erntekorb', cost: 180, desc: '+1 bei jeder Ernte.' },
+    { id: 'x_goat', e: '🐐', name: 'Ziege', cost: 200, desc: 'Alle 15 Min. 1 🧀.' },
+    { id: 'u_bomb', e: '💣', name: 'Startbombe', cost: 250, desc: 'Jedes Level startet mit einer Bombe.' },
+  ];
+  const CUSTOMERS = ['Nachbarin Frau Huber', 'Herr Schmidt von nebenan', 'Bäckerei Krause', 'Café Rosengarten',
+    'Enkelin Mia', 'Der Wochenmarkt', 'Frau Becker vom Chor', 'Gasthof Zur Linde', 'Familie Yılmaz'];
+
+  const has = (id) => save.owned.includes(id);
+  const unlockedP = (p) => (p.task ? save.done.includes(p.task) : has(p.buy));
+  const growMs = (p) => (p.min * 60000) / (has('u_fert') ? 2 : 1);
+  function timeLeft(p) {
+    if (!save.prod[p.id]) { save.prod[p.id] = Date.now(); persist(); }
+    return save.prod[p.id] + growMs(p) - Date.now();
+  }
+  const fmtTime = (ms) => { const s = Math.ceil(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const ripeList = () => PRODUCERS.filter((p) => unlockedP(p) && timeLeft(p) <= 0);
+
+  function harvest(p) {
+    if (timeLeft(p) > 0) return;
+    const n = p.yield + (has('u_basket') ? 1 : 0);
+    save.inv[p.item] = (save.inv[p.item] || 0) + n;
+    save.prod[p.id] = Date.now();
+    persist();
+    toast(`+${n} ${p.item} geerntet`);
+    updateWallet(); markRipe();
+    if (activeScreen === 'market') renderMarket();
+  }
+
+  function toast(text) {
+    const el = document.createElement('div');
+    el.className = 'toast'; el.textContent = text;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 1800);
+  }
+
+  /* --- Bestellungen --- */
+  function makeOrder() {
+    const avail = [...new Set(PRODUCERS.filter(unlockedP).map((p) => p.item))];
+    if (!avail.length) return null;
+    for (let i = avail.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [avail[i], avail[j]] = [avail[j], avail[i]]; }
+    const k = 1 + Math.floor(Math.random() * Math.min(3, avail.length));
+    const items = {};
+    let value = 0;
+    for (const it of avail.slice(0, k)) {
+      const q = ITEMS[it].p >= 10 ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 4);
+      items[it] = q; value += q * ITEMS[it].p;
+    }
+    return { who: CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)], items, coins: Math.round(value * 2) + 5, star: Math.random() < 0.25 };
+  }
+  function fillOrders() {
+    let ch = false;
+    while (save.orders.length < 3) { const o = makeOrder(); if (!o) break; save.orders.push(o); ch = true; }
+    if (ch) persist();
+  }
+  const canDeliver = (o) => Object.entries(o.items).every(([it, q]) => (save.inv[it] || 0) >= q);
+  function deliver(i) {
+    const o = save.orders[i];
+    if (!o || !canDeliver(o)) return;
+    for (const [it, q] of Object.entries(o.items)) save.inv[it] -= q;
+    save.coins += o.coins;
+    if (o.star) save.stars += 1;
+    save.orders.splice(i, 1);
+    fillOrders(); persist();
+    toast(`${o.who} sagt danke! +${o.coins} 🪙${o.star ? ' +1 ⭐' : ''}`);
+    updateWallet(); renderMarket();
+  }
+
+  /* --- Quests für zwischendurch --- */
+  function makeQuest() {
+    const r = Math.random();
+    if (r < 0.4) { const need = 25 + Math.floor(Math.random() * 4) * 10; return { kind: 'color', type: Math.floor(Math.random() * 5), need, have: 0, coins: 20 + Math.floor(need / 2) }; }
+    if (r < 0.6) { const need = 3 + Math.floor(Math.random() * 4); return { kind: 'special', need, have: 0, coins: need * 10 }; }
+    if (r < 0.8 || save.level < 4) { const need = 2 + Math.floor(Math.random() * 2); return { kind: 'win', need, have: 0, coins: need * 20 }; }
+    const need = 10 + Math.floor(Math.random() * 3) * 5; return { kind: 'box', need, have: 0, coins: need * 2 + 10 };
+  }
+  function questText(q) {
+    if (q.kind === 'color') return `Räume ${q.need} ${TILES[q.type]} ab`;
+    if (q.kind === 'special') return `Baue ${q.need} Spezialsteine (Rakete, Bombe, Regenbogen)`;
+    if (q.kind === 'win') return `Gewinne ${q.need} Level`;
+    return `Zerbrich ${q.need} Kisten 📦`;
+  }
+  function fillQuests() {
+    let ch = false;
+    while (save.quests.length < 2) { save.quests.push(makeQuest()); ch = true; }
+    if (ch) persist();
+  }
+  function questAdd(kind, type, n = 1) {
+    for (const q of save.quests) {
+      if (q.kind === kind && (kind !== 'color' || q.type === type) && q.have < q.need) q.have = Math.min(q.need, q.have + n);
+    }
+  }
+  function claimQuest(i) {
+    const q = save.quests[i];
+    if (!q || q.have < q.need) return;
+    save.coins += q.coins;
+    save.quests.splice(i, 1);
+    fillQuests(); persist();
+    toast(`Quest geschafft! +${q.coins} 🪙`);
+    updateWallet(); renderMarket();
+  }
+
+  /* --- Laden & Lager --- */
+  function buy(s) {
+    if (has(s.id) || save.coins < s.cost) return;
+    save.coins -= s.cost;
+    save.owned.push(s.id);
+    const p = PRODUCERS.find((x) => x.buy === s.id);
+    if (p) save.prod[p.id] = Date.now();
+    fillOrders(); persist();
+    toast(`${s.e} ${s.name} gekauft!`);
+    updateWallet(); renderMarket();
+    if (viewArea === 0) refreshGarden(null);
+  }
+  function sell(it, all) {
+    const n = all ? save.inv[it] || 0 : Math.min(1, save.inv[it] || 0);
+    if (!n) return;
+    save.inv[it] -= n;
+    save.coins += n * ITEMS[it].p;
+    persist(); updateWallet(); renderMarket();
+  }
+
+  /* --- Anzeige --- */
+  let marketTab = 'harvest';
+  function updateWallet() {
+    for (const id of ['#coin-count', '#coin-count2']) $(id).textContent = '🪙 ' + save.coins;
+    $('#star-count').textContent = '⭐ ' + save.stars;
+    const ripe = ripeList().length;
+    const ready = save.orders.some(canDeliver) || save.quests.some((q) => q.have >= q.need);
+    const badge = $('#market-badge');
+    badge.textContent = ripe ? ripe : ready ? '!' : '';
+    badge.classList.toggle('hidden', !ripe && !ready);
+  }
+
+  function markRipe() {
+    const ripe = new Set(ripeList().map((p) => p.task || p.buy));
+    const seen = new Set();
+    for (const { it, el } of sceneEls) {
+      const k = it.buy || it.task;
+      const p = PRODUCERS.find((x) => (x.task || x.buy) === k);
+      const on = p && ripe.has(k) && !seen.has(k);
+      if (p) seen.add(k);
+      el.classList.toggle('ripe', !!on);
+      if (on) { el.dataset.ripe = p.item; el.onclick = () => harvest(p); } else el.onclick = null;
+    }
+  }
+
+  function row(html) { const d = document.createElement('div'); d.className = 'mrow'; d.innerHTML = html; return d; }
+  function btn(label, fn, cls, disabled) {
+    const b = document.createElement('button'); b.textContent = label; if (cls) b.className = cls;
+    b.disabled = !!disabled; b.onclick = fn; return b;
+  }
+
+  function renderMarket() {
+    updateWallet();
+    document.querySelectorAll('.tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === marketTab));
+    const body = $('#market-body');
+    body.innerHTML = '';
+    if (marketTab === 'harvest') {
+      body.appendChild(row('<p class="hint">Was im Garten wächst, kannst du hier oder direkt im Garten antippen und ernten.</p>'));
+      for (const p of PRODUCERS) {
+        if (!unlockedP(p)) {
+          const how = p.task ? `Aufgabe „${TASK_BY_ID[p.task].name}“` : 'im Laden kaufen';
+          body.appendChild(row(`<span class="me">${p.item}</span><span class="mt"><b>${p.name}</b><small>🔒 ${how}</small></span>`)).classList.add('locked');
+          continue;
+        }
+        const left = timeLeft(p);
+        const r = row(`<span class="me">${p.item}</span><span class="mt"><b>${p.name}</b><small>${p.yield + (has('u_basket') ? 1 : 0)} Stück alle ${p.min / (has('u_fert') ? 2 : 1)} Min.</small>
+          <span class="bar"><i data-bar="${p.id}" style="width:${Math.min(100, 100 - (left / growMs(p)) * 100)}%"></i></span></span>`);
+        if (left <= 0) r.appendChild(btn('Ernten', () => harvest(p), 'gold'));
+        else { const s = document.createElement('span'); s.className = 'left'; s.dataset.left = p.id; s.textContent = fmtTime(left); r.appendChild(s); }
+        body.appendChild(r);
+      }
+    } else if (marketTab === 'orders') {
+      fillOrders(); fillQuests();
+      body.appendChild(row('<h3>📜 Bestellungen</h3>'));
+      if (!save.orders.length) body.appendChild(row('<p class="hint">Noch wächst nichts. Leg im Hauptgarten das <b>Blumenbeet</b> an, dann kommen die ersten Bestellungen.</p>'));
+      save.orders.forEach((o, i) => {
+        const items = Object.entries(o.items).map(([it, q]) => `<span class="${(save.inv[it] || 0) >= q ? 'ok' : 'miss'}">${it} ${Math.min(save.inv[it] || 0, q)}/${q}</span>`).join(' ');
+        const r = row(`<span class="mt"><b>${o.who}</b><small class="items">${items}</small><small>Lohn: ${o.coins} 🪙${o.star ? ' + 1 ⭐' : ''}</small></span>`);
+        const col = document.createElement('div'); col.className = 'bcol';
+        col.appendChild(btn('Liefern', () => deliver(i), 'gold', !canDeliver(o)));
+        col.appendChild(btn('Andere', () => { save.orders.splice(i, 1); fillOrders(); persist(); renderMarket(); }, 'small'));
+        r.appendChild(col);
+        body.appendChild(r);
+      });
+      body.appendChild(row('<h3>🎯 Quests für zwischendurch</h3><p class="hint">Werden beim Spielen der Level erfüllt.</p>'));
+      save.quests.forEach((q, i) => {
+        const r = row(`<span class="mt"><b>${questText(q)}</b><small>${q.have}/${q.need} · Lohn: ${q.coins} 🪙</small>
+          <span class="bar"><i style="width:${(q.have / q.need) * 100}%"></i></span></span>`);
+        if (q.have >= q.need) r.appendChild(btn('Abholen', () => claimQuest(i), 'gold'));
+        body.appendChild(r);
+      });
+    } else if (marketTab === 'shop') {
+      body.appendChild(row('<p class="hint">Mit deinen Münzen kannst du den Garten erweitern. Tiere und Bäume erscheinen im Hauptgarten.</p>'));
+      for (const s of SHOP) {
+        const r = row(`<span class="me">${s.e}</span><span class="mt"><b>${s.name}</b><small>${s.desc}</small></span>`);
+        if (has(s.id)) { const d = document.createElement('span'); d.className = 'left'; d.textContent = '✓ gekauft'; r.appendChild(d); }
+        else r.appendChild(btn(`${s.cost} 🪙`, () => buy(s), 'gold', save.coins < s.cost));
+        body.appendChild(r);
+      }
+    } else {
+      const items = Object.entries(save.inv).filter(([, n]) => n > 0);
+      body.appendChild(row('<p class="hint">Was du nicht für Bestellungen brauchst, kannst du auf dem Markt verkaufen. Bestellungen bringen aber mehr!</p>'));
+      if (!items.length) body.appendChild(row('<p class="hint">Dein Lager ist noch leer – ernte zuerst etwas.</p>'));
+      for (const [it, n] of items) {
+        const r = row(`<span class="me">${it}</span><span class="mt"><b>${n} ${ITEMS[it].n}</b><small>${ITEMS[it].p} 🪙 pro Stück</small></span>`);
+        const col = document.createElement('div'); col.className = 'bcol';
+        col.appendChild(btn(`1 verkaufen`, () => sell(it, false), 'small'));
+        col.appendChild(btn(`Alle (+${n * ITEMS[it].p} 🪙)`, () => sell(it, true), 'gold'));
+        r.appendChild(col);
+        body.appendChild(r);
+      }
+    }
+  }
+
+  function tick() {
+    if (activeScreen === 'market' && marketTab === 'harvest') {
+      for (const p of PRODUCERS) {
+        if (!unlockedP(p)) continue;
+        const el = document.querySelector(`[data-left="${p.id}"]`);
+        const left = timeLeft(p);
+        if (el && left <= 0) { renderMarket(); return; }
+        if (el) el.textContent = fmtTime(left);
+        const bar = document.querySelector(`[data-bar="${p.id}"]`);
+        if (bar) bar.style.width = Math.min(100, 100 - (left / growMs(p)) * 100) + '%';
+      }
+    }
+    if (activeScreen === 'garden') { markRipe(); updateWallet(); }
+  }
+  setInterval(tick, 1000);
+
+  document.querySelectorAll('.tabs button').forEach((b) => { b.onclick = () => { marketTab = b.dataset.tab; renderMarket(); }; });
+  $('#market-btn').onclick = () => { showScreen('market'); renderMarket(); };
+  $('#market-back').onclick = () => goGarden();
+
   /* ================= Knöpfe ================= */
   $('#play-btn').onclick = () => startLevel(save.level);
   $('#back-btn').onclick = () => {
@@ -867,7 +1149,7 @@
   $('#reset-btn').onclick = () => {
     showModal('<h2>Alles zurücksetzen?</h2><p>Level, Sterne und Garten werden gelöscht.</p>',
       [{ label: 'Abbrechen', cls: 'primary' },
-       { label: 'Ja, zurücksetzen', fn: () => { save = { level: 1, stars: 0, done: [] }; persist(); viewArea = 0; buildGarden(); renderGardenUI(); } }]);
+       { label: 'Ja, zurücksetzen', fn: () => { save = loadSave(); Object.assign(save, { level: 1, stars: 0, done: [], coins: 0, inv: {}, prod: {}, owned: [], orders: [], quests: [] }); persist(); viewArea = 0; buildGarden(); renderGardenUI(); } }]);
   };
 
   buildGarden();
