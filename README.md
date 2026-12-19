@@ -1,4 +1,4 @@
-# 🌿 Kayes Garten
+# 🌿 Elisabeth's Garten
 
 Ein Match-3-Gartenspiel für den Browser, inspiriert vom Spielprinzip von Gardenscapes:
 Level spielen → Sterne verdienen → den verwilderten Garten Stück für Stück wieder herrichten.
@@ -39,5 +39,5 @@ Der Fortschritt wird im Browser gespeichert (localStorage).
 ## Android-App (APK)
 
 Bei jedem Push auf `main` baut GitHub Actions (`.github/workflows/apk.yml`) automatisch eine APK.
-Sie liegt danach im Branch `apk` als `KayesGarten.apk` und zusätzlich als Artefakt im jeweiligen Actions-Lauf.
+Sie liegt danach im Branch `apk` als `ElisabethsGarten.apk` und zusätzlich als Artefakt im jeweiligen Actions-Lauf.
 Das Android-Projekt (eine WebView um das Spiel) liegt im Ordner `android/`.

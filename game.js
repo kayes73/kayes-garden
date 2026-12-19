@@ -1,5 +1,5 @@
 'use strict';
-/* Kayes Garten – ein Match-3-Gartenspiel */
+/* Elisabeth's Garten – ein Match-3-Gartenspiel */
 (() => {
   const SIZE = 8;
   const TILES = ['🌸', '🍎', '🍋', '🍇', '🍀', '💧'];
@@ -36,7 +36,7 @@
     { id: 'weeds', name: 'Unkraut jäten', cost: 1, say: 'Wow, das Unkraut ist weg! Jetzt sieht man wieder, wie schön der Garten mal war.' },
     { id: 'path', name: 'Gartenweg legen', cost: 1, say: 'Ein richtiger Weg! Jetzt bleiben die Schuhe sauber.' },
     { id: 'fountain', name: 'Brunnen reparieren', cost: 2, say: 'Hörst du das Plätschern? Der Brunnen läuft wieder!' },
-    { id: 'flowers', name: 'Blumenbeet pflanzen', cost: 1, say: 'Tulpen und Sonnenblumen – Omas Lieblinge.' },
+    { id: 'flowers', name: 'Blumenbeet pflanzen', cost: 1, say: 'Tulpen und Sonnenblumen – meine Lieblinge!' },
     { id: 'bench', name: 'Bank aufstellen', cost: 1, say: 'Endlich ein Platz für eine Pause.' },
     { id: 'tree', name: 'Apfelbaum pflanzen', cost: 2, say: 'In ein paar Jahren gibt es hier Apfelkuchen!' },
     { id: 'pond', name: 'Teich anlegen', cost: 2, say: 'Schau mal, da ist schon eine Ente eingezogen!' },
@@ -157,7 +157,7 @@
     }
     let msg = message;
     if (!msg) {
-      if (!save.done.length && save.level === 1) msg = 'Hallo, ich bin Kaye! Omas alter Garten ist total verwildert. Hilfst du mir? Spiel Level, verdiene Sterne ⭐ und erledige damit Aufgaben.';
+      if (!save.done.length && save.level === 1) msg = 'Hallo, ich bin Elisabeth! Mein Garten ist total verwildert. Hilfst du mir? Spiel Level, verdiene Sterne ⭐ und erledige damit Aufgaben.';
       else if (open.length && save.stars < open[0].cost) msg = 'Wir brauchen mehr Sterne. Spiel das nächste Level!';
       else if (open.length) msg = `Wir haben genug Sterne für „${open[0].name}“. Legen wir los?`;
       else msg = 'Der Garten ist wunderschön geworden. Lust auf noch ein Level?';

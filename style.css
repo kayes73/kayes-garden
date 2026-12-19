@@ -55,7 +55,8 @@ button { font: inherit; cursor: pointer; }
 .garden .sparkle { position: absolute; font-size: 6cqw; animation: sparkle 1s forwards; pointer-events: none; }
 
 .gardener { display: flex; align-items: flex-start; gap: 8px; }
-.gardener .avatar { font-size: 2.6rem; line-height: 1; }
+.gardener .avatar { width: 68px; flex: none; }
+.gardener .avatar svg { display: block; width: 100%; height: auto; filter: drop-shadow(0 2px 3px rgba(0,0,0,.2)); }
 .gardener .bubble {
   flex: 1; background: #fff; border-radius: 14px; padding: 8px 12px; font-size: .95rem;
   position: relative; box-shadow: 0 2px 6px rgba(0,0,0,.12);
@@ -218,6 +219,7 @@ footer { text-align: center; }
   .hud, .score, .help { width: min(100%, calc(100dvh - 250px)); margin-left: auto; margin-right: auto; }
   .topbar h1 { font-size: 1.8rem; }
   .gardener .bubble, .task { font-size: 1.1rem; }
+  .gardener .avatar { width: 96px; }
   .goal { font-size: 1.35rem; } .goal .ge { font-size: 1.9rem; }
   .help { font-size: .95rem; }
 }

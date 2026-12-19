@@ -34,17 +34,17 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: KayesGarten-apk
+          name: ElisabethsGarten-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
 
       - name: APK im Branch "apk" ablegen
         run: |
-          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/KayesGarten.apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk /tmp/ElisabethsGarten.apk
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           git checkout --orphan apk-tmp
           git rm -rfq --cached .
-          cp /tmp/KayesGarten.apk KayesGarten.apk
-          git add KayesGarten.apk
+          cp /tmp/ElisabethsGarten.apk ElisabethsGarten.apk
+          git add ElisabethsGarten.apk
           git commit -qm "APK für ${GITHUB_SHA::7}"
           git push -f origin HEAD:apk
