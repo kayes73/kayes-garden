@@ -913,7 +913,8 @@
     { id: 'u_bomb', e: '💣', name: 'Startbombe', cost: 250, desc: 'Jedes Level startet mit einer Bombe.' },
   ];
   const CUSTOMERS = ['Nachbarin Frau Huber', 'Herr Schmidt von nebenan', 'Bäckerei Krause', 'Café Rosengarten',
-    'Enkelin Mira', 'Der Wochenmarkt', 'Frau Becker vom Chor', 'Gasthof Zur Linde', 'Familie Janssen'];
+    'Enkelin Mira', 'Der Wochenmarkt', 'Frau Becker vom Chor', 'Gasthof Zur Linde', 'Familie Janssen',
+    'Schwiegertochter Nicole', 'Sohn Klaus', 'Sohn Thomas', 'Ehemann Leo', 'Enkel Leo'];
 
   const has = (id) => save.owned.includes(id);
   const unlockedP = (p) => (p.task ? save.done.includes(p.task) : has(p.buy));
