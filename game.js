@@ -29,6 +29,9 @@
     catch (e) { return def; }
   }
   let save = loadSave();
+  // alte Namen in gespeicherten Bestellungen umbenennen
+  const RENAME = { 'Enkelin Mia': 'Enkelin Mira', 'Familie Yılmaz': 'Familie Janssen' };
+  (save.orders || []).forEach((o) => { if (RENAME[o.who]) o.who = RENAME[o.who]; });
   function persist() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* egal */ } }
 
   /* ================= Garten ================= */
@@ -910,7 +913,7 @@
     { id: 'u_bomb', e: '💣', name: 'Startbombe', cost: 250, desc: 'Jedes Level startet mit einer Bombe.' },
   ];
   const CUSTOMERS = ['Nachbarin Frau Huber', 'Herr Schmidt von nebenan', 'Bäckerei Krause', 'Café Rosengarten',
-    'Enkelin Mia', 'Der Wochenmarkt', 'Frau Becker vom Chor', 'Gasthof Zur Linde', 'Familie Yılmaz'];
+    'Enkelin Mira', 'Der Wochenmarkt', 'Frau Becker vom Chor', 'Gasthof Zur Linde', 'Familie Janssen'];
 
   const has = (id) => save.owned.includes(id);
   const unlockedP = (p) => (p.task ? save.done.includes(p.task) : has(p.buy));
