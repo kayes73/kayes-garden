@@ -771,7 +771,7 @@
     save.level = L.n + 1;
     save.stars += 1;
     save.coins += 15;
-    const gain = Math.round(score / 50) * 10; // ein Fünftel der Punkte aufs ✨-Konto
+    const gain = Math.min(100, Math.round(score / 50) * 10); // höchstens 100 ✨ pro Level
     save.points += gain;
     questAdd('win');
     persist();
