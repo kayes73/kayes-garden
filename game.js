@@ -96,6 +96,7 @@
         { buy: 'x_cherry', e: '🍒', x: 92, y: 47, s: 5 },
         { buy: 'x_goat', e: '🐐', x: 34, y: 57, s: 8 },
         { buy: 'x_flamingo', e: '🦩', x: 62, y: 56, s: 8 },
+        { buy: 'x_cow', e: '🐄', x: 9, y: 45, s: 10 },
       ],
     },
     {
@@ -144,6 +145,8 @@
         { task: 'f_pumpkin', e: '🎃', x: 42, y: 30, s: 6 },
         { task: 'f_pumpkin', e: '🎃', x: 58, y: 30, s: 6 },
         { task: 'f_sign', e: '🪧', x: 36, y: 86, s: 9 },
+        { buy: 'x_rabbit', e: '🐇', x: 61, y: 67, s: 7 },
+        { buy: 'x_umbrella', e: '⛱️', x: 15, y: 61, s: 10 },
       ],
     },
     {
@@ -188,6 +191,8 @@
         { task: 'g_orchid', e: '🌺', x: 70, y: 27, s: 6 },
         { task: 'g_bees', e: '🐝', x: 86, y: 26, s: 6 },
         { task: 'g_bees', e: '🐝', x: 91, y: 33, s: 5 },
+        { buy: 'x_press', e: '🧃', x: 65, y: 91, s: 7 },
+        { buy: 'x_heater', e: '♨️', x: 8, y: 88, s: 8 },
       ],
     },
     {
@@ -227,6 +232,7 @@
         { task: 'w_tree', e: '🎄', x: 26, y: 46, s: 18 },
         { task: 'w_photos', e: '🖼️', x: 52, y: 38, s: 8 },
         { task: 'w_photos', e: '🖼️', x: 63, y: 36, s: 7 },
+        { buy: 'x_piano', e: '🎹', x: 90, y: 44, s: 10 },
       ],
     },
   ];
@@ -765,10 +771,11 @@
     save.level = L.n + 1;
     save.stars += 1;
     save.coins += 15;
-    save.points += score;
+    const gain = Math.round(score / 50) * 10; // ein Fünftel der Punkte aufs ✨-Konto
+    save.points += gain;
     questAdd('win');
     persist();
-    showModal(`<h2>Geschafft! 🎉</h2><div class="big">⭐</div><p>+1 Stern für den Garten · +15 🪙<br>Punkte: <b>${score}</b>${bonus ? ` (inkl. ${bonus} Bonus für übrige Züge)` : ''}<br><small>Die Punkte kommen auf dein ✨-Konto – damit kannst du die Ernte beschleunigen.</small></p>`,
+    showModal(`<h2>Geschafft! 🎉</h2><div class="big">⭐</div><p>+1 Stern für den Garten · +15 🪙<br>Punkte: <b>${score}</b>${bonus ? ` (inkl. ${bonus} Bonus für übrige Züge)` : ''}<br><b>+${gain} ✨</b> für dein Konto – damit kannst du die Ernte beschleunigen.</p>`,
       [{ label: 'Zum Garten', cls: 'gold', fn: goGarden },
        { label: `Weiter mit Level ${save.level}`, cls: 'primary', fn: () => startLevel(save.level) }]);
   }
@@ -887,6 +894,7 @@
     '🍅': { n: 'Tomaten', p: 3 }, '🍓': { n: 'Erdbeeren', p: 5 }, '🌿': { n: 'Kräuter', p: 2 },
     '🍯': { n: 'Honig', p: 15 }, '🍋': { n: 'Zitronen', p: 6 }, '🥚': { n: 'Eier', p: 4 },
     '🍒': { n: 'Kirschen', p: 6 }, '🧀': { n: 'Ziegenkäse', p: 12 },
+    '🥛': { n: 'Milch', p: 5 }, '🧃': { n: 'Apfelsaft', p: 8 },
   };
   // Was wächst: freigeschaltet durch eine Gartenaufgabe (task) oder einen Kauf im Laden (buy)
   const PRODUCERS = [
@@ -896,6 +904,8 @@
     { id: 'p_egg', buy: 'x_chicken', item: '🥚', name: 'Hühnerstall', min: 6, yield: 3 },
     { id: 'p_cherry', buy: 'x_cherry', item: '🍒', name: 'Kirschbaum', min: 10, yield: 3 },
     { id: 'p_cheese', buy: 'x_goat', item: '🧀', name: 'Ziege', min: 15, yield: 1 },
+    { id: 'p_milk', buy: 'x_cow', item: '🥛', name: 'Kuh', min: 12, yield: 2 },
+    { id: 'p_juice', buy: 'x_press', item: '🧃', name: 'Saftpresse', min: 15, yield: 2 },
     { id: 'p_tom', task: 'g_tomato', item: '🍅', name: 'Tomaten', min: 6, yield: 3 },
     { id: 'p_berry', task: 'g_berry', item: '🍓', name: 'Erdbeeren', min: 5, yield: 2 },
     { id: 'p_herb', task: 'g_herbs', item: '🌿', name: 'Kräuterbeet', min: 4, yield: 2 },
@@ -911,6 +921,14 @@
     { id: 'u_basket', e: '🧺', name: 'Großer Erntekorb', cost: 180, desc: '+1 bei jeder Ernte.' },
     { id: 'x_goat', e: '🐐', name: 'Ziege', cost: 200, desc: 'Alle 15 Min. 1 🧀.' },
     { id: 'u_bomb', e: '💣', name: 'Startbombe', cost: 250, desc: 'Jedes Level startet mit einer Bombe.' },
+    { id: 'x_rabbit', e: '🐇', name: 'Kaninchen', cost: 220, desc: 'Hoppelt durch den Vorgarten.' },
+    { id: 'x_umbrella', e: '⛱️', name: 'Sonnenschirm', cost: 250, desc: 'Schattiges Plätzchen im Vorgarten.' },
+    { id: 'x_piano', e: '🎹', name: 'Klavier', cost: 280, desc: 'Musik im Wintergarten.' },
+    { id: 'x_cow', e: '🐄', name: 'Kuh', cost: 300, desc: 'Alle 12 Min. 2 🥛.' },
+    { id: 'x_press', e: '🧃', name: 'Saftpresse', cost: 350, desc: 'Im Gewächshaus: alle 15 Min. 2 🧃.' },
+    { id: 'x_heater', e: '♨️', name: 'Gewächshaus-Heizung', cost: 400, desc: 'Tomaten, Erdbeeren und Kräuter wachsen 50 % schneller.' },
+    { id: 'u_stand', e: '🏪', name: 'Marktstand', cost: 450, desc: 'Bestellungen bringen 25 % mehr Münzen.' },
+    { id: 'u_star', e: '🌟', name: 'Sternenregen', cost: 500, desc: 'Bestellungen bringen doppelt so oft einen ⭐.' },
   ];
   const CUSTOMERS = ['Nachbarin Frau Huber', 'Herr Schmidt von nebenan', 'Bäckerei Krause', 'Café Rosengarten',
     'Enkelin Mira', 'Der Wochenmarkt', 'Frau Becker vom Chor', 'Gasthof Zur Linde', 'Familie Janssen',
@@ -918,7 +936,7 @@
 
   const has = (id) => save.owned.includes(id);
   const unlockedP = (p) => (p.task ? save.done.includes(p.task) : has(p.buy));
-  const growMs = (p) => (p.min * 60000) / (has('u_fert') ? 2 : 1);
+  const growMs = (p) => (p.min * 60000) / (has('u_fert') ? 2 : 1) / (has('x_heater') && ['g_tomato', 'g_berry', 'g_herbs'].includes(p.task) ? 1.5 : 1);
   function timeLeft(p) {
     if (!save.prod[p.id]) { save.prod[p.id] = Date.now(); persist(); }
     return save.prod[p.id] + growMs(p) - Date.now();
@@ -970,7 +988,7 @@
       const q = ITEMS[it].p >= 10 ? 1 + Math.floor(Math.random() * 2) : 2 + Math.floor(Math.random() * 4);
       items[it] = q; value += q * ITEMS[it].p;
     }
-    return { who: CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)], items, coins: Math.round(value * 2) + 5, star: Math.random() < 0.25 };
+    return { who: CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)], items, coins: Math.round((value * 2 + 5) * (has('u_stand') ? 1.25 : 1)), star: Math.random() < (has('u_star') ? 0.5 : 0.25) };
   }
   function fillOrders() {
     let ch = false;
@@ -1034,7 +1052,7 @@
     fillOrders(); persist();
     toast(`${s.e} ${s.name} gekauft!`);
     updateWallet(); renderMarket();
-    if (viewArea === 0) refreshGarden(null);
+    refreshGarden(null);
   }
   function sell(it, all) {
     const n = all ? save.inv[it] || 0 : Math.min(1, save.inv[it] || 0);
@@ -1090,7 +1108,7 @@
           continue;
         }
         const left = timeLeft(p);
-        const r = row(`<span class="me">${p.item}</span><span class="mt"><b>${p.name}</b><small>${p.yield + (has('u_basket') ? 1 : 0)} Stück alle ${p.min / (has('u_fert') ? 2 : 1)} Min.</small>
+        const r = row(`<span class="me">${p.item}</span><span class="mt"><b>${p.name}</b><small>${p.yield + (has('u_basket') ? 1 : 0)} Stück alle ${Math.round(growMs(p) / 6000) / 10} Min.</small>
           <span class="bar"><i data-bar="${p.id}" style="width:${Math.min(100, 100 - (left / growMs(p)) * 100)}%"></i></span></span>`);
         if (left <= 0) r.appendChild(btn('Ernten', () => harvest(p), 'gold'));
         else {
@@ -1123,7 +1141,7 @@
         body.appendChild(r);
       });
     } else if (marketTab === 'shop') {
-      body.appendChild(row('<p class="hint">Mit deinen Münzen kannst du den Garten erweitern. Tiere und Bäume erscheinen im Hauptgarten.</p>'));
+      body.appendChild(row('<p class="hint">Mit deinen Münzen kannst du den Garten erweitern. Tiere, Bäume und Deko erscheinen im Garten.</p>'));
       for (const s of SHOP) {
         const r = row(`<span class="me">${s.e}</span><span class="mt"><b>${s.name}</b><small>${s.desc}</small></span>`);
         if (has(s.id)) { const d = document.createElement('span'); d.className = 'left'; d.textContent = '✓ gekauft'; r.appendChild(d); }
