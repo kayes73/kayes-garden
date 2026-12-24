@@ -25,6 +25,7 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true); // Spielstand (localStorage)
         s.setAllowFileAccess(true);
+        s.setMediaPlaybackRequiresUserGesture(false); // Musik & Töne
         web.setBackgroundColor(Color.parseColor("#cfe8b8"));
         web.setWebViewClient(new WebViewClient());
         setContentView(web);

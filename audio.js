@@ -120,13 +120,25 @@
   }
   function stopMusic() { clearInterval(timer); timer = null; }
 
+  // Auf Touchgeräten gibt der Browser Ton erst beim Loslassen frei (touchend/pointerup/click),
+  // deshalb auf allen diesen Ereignissen versuchen.
   function unlock() {
     init();
     if (!ctx) return;
-    if (ctx.state === 'suspended') ctx.resume();
-    if (!unlocked) { unlocked = true; if (musicOn) startMusic(); }
+    if (ctx.state !== 'running') {
+      const p = ctx.resume();
+      if (p && p.then) p.then(started).catch(() => {});
+    } else started();
   }
-  ['pointerdown', 'keydown'].forEach((e) => window.addEventListener(e, unlock, { capture: true }));
+  function started() {
+    if (!ctx || ctx.state !== 'running' || unlocked) return;
+    unlocked = true;
+    // kurzer stiller Ton – nötig für manche iOS-/WebView-Versionen
+    const b = ctx.createBuffer(1, 1, 22050), src = ctx.createBufferSource();
+    src.buffer = b; src.connect(ctx.destination); src.start(0);
+    if (musicOn) startMusic();
+  }
+  ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((e) => window.addEventListener(e, unlock, { capture: true, passive: true }));
 
   window.Sound = {
     play(name, arg) { if (!ctx || !sfxOn || !SFX[name]) return; try { SFX[name](arg); } catch (e) { /* egal */ } },
@@ -141,6 +153,7 @@
     setTempo(bpm) { tempo = bpm; },
     suspend() { if (ctx) ctx.suspend(); },
     resume() { if (ctx && unlocked) ctx.resume(); },
+    get state() { return ctx ? ctx.state : 'none'; },
     get musicOn() { return musicOn; }, get sfxOn() { return sfxOn; },
   };
   document.addEventListener('visibilitychange', () => (document.hidden ? Sound.suspend() : Sound.resume()));
