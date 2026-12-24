@@ -219,75 +219,21 @@
     return true;
   }
 
-  /* ---------- Nachfrage am Marktstand ---------- */
-  const BUYERS = [['👵', 'Frau Huber'], ['🧑‍🍳', 'Gasthof Linde'], ['👧', 'Mira'], ['👦', 'Enkel Leo'], ['👨', 'Klaus'],
-    ['👩', 'Nicole'], ['🧔', 'Thomas'], ['👴', 'Leo'], ['👩‍🦰', 'Frau Becker'], ['🏪', 'Wochenmarkt']];
-  let orders = [], orderT = 1.5, saveTimer = 0, hintT = 0;
-  function makeRunOrder() {
-    const kinds = [...Array(M().crops).keys()].sort(() => Math.random() - 0.5);
-    const n = kinds.length > 1 && Math.random() < 0.5 ? 2 : 1;
-    const want = {};
-    let total = 0;
-    for (const c of kinds.slice(0, n)) { want[c] = 2 + Math.floor(Math.random() * Math.min(4, 1 + up('basket') / 4)); total += want[c]; }
-    const free = BUYERS.filter(([, n]) => !orders.some((o) => o.name === n));
-    const [e, name] = free[Math.floor(Math.random() * free.length)];
-    const pat = 35 + total * 5;
-    return { e, name, want, left: { ...want }, pat, patMax: pat };
-  }
-  function updateOrders(dt) {
-    if ((orderT -= dt) <= 0 && orders.length < 3) { orders.push(makeRunOrder()); orderT = 5 + Math.random() * 6; }
-    for (const o of orders) o.pat -= dt;
-    const gone = orders.filter((o) => o.pat <= 0);
-    if (gone.length) {
-      orders = orders.filter((o) => o.pat > 0);
-      for (const o of gone) floats.push({ x: 50, y: 12, text: `😤 ${o.name} ist gegangen`, life: 1.8 });
-      orderT = Math.min(orderT, 2);
-    }
-  }
-  const needed = (c) => orders.some((o) => o.left[c] > 0);
-  // Wie viele Stück einer Sorte noch fehlen, abzüglich dessen, was Helfer schon tragen oder ernten
-  function openNeed(c) {
-    let n = orders.reduce((s, o) => s + (o.left[c] || 0), 0);
-    for (const h of helpers) { n -= h.carry.filter((x) => x === c).length; if (h.target && h.target.crop === c) n -= h.target.left; }
-    return n;
-  }
-  function payOrder(o, by) {
-    const m = M();
-    const value = Object.entries(o.want).reduce((s, [c, q]) => s + CROPS[c].value * q, 0);
-    let pay = Math.round(value * 1.5 * mult());
-    const tip = o.pat / o.patMax > 0.5 ? Math.round(pay * 0.25) : 0;
-    pay += tip;
-    m.taler += pay; m.total += pay;
-    floats.push({ x: by.x, y: by.y - 13, text: `+${pay}${tip ? ' Trinkgeld!' : ''}`, life: 1.4 });
-    window.Sound && Sound.play('coin');
-    orders = orders.filter((x) => x !== o);
-    orderT = Math.min(orderT, 3);
-    checkMilestones();
-    saveTimer = 1;
-  }
-  function deliverAt(o, dt) {
+  /* ---------- Verkaufen am Marktstand ---------- */
+  let saveTimer = 0;
+  function sellAt(o, dt) {
     if (!inCounter(o) || !o.carry.length) { o.sellT = 0; return; }
     o.sellT += dt;
-    while (o.sellT > 0.08) {
-      o.sellT -= 0.08;
-      const ord = orders.filter((x) => o.carry.some((c) => x.left[c] > 0)).sort((a, b) => a.pat - b.pat)[0];
-      if (!ord) break;
-      const i = o.carry.findIndex((c) => ord.left[c] > 0);
-      const c = o.carry.splice(i, 1)[0];
-      ord.left[c]--;
-      floats.push({ x: o.x, y: o.y - 11, text: CROPS[c].e, life: 0.6, emoji: true });
-      if (Object.values(ord.left).every((v) => v <= 0)) payOrder(ord, o);
+    while (o.sellT > 0.07 && o.carry.length) {
+      o.sellT -= 0.07;
+      const v = Math.round(CROPS[o.carry.pop()].value * mult());
+      const m = M();
+      m.taler += v; m.total += v;
+      floats.push({ x: o.x + (Math.random() - 0.5) * 6, y: o.y - 11, text: '+' + v, life: 0.9 });
+      if (o === player && o.carry.length % 3 === 0) window.Sound && Sound.play('coin');
+      checkMilestones();
+      saveTimer = 2;
     }
-    if (o === player && o.carry.length && !o.carry.some(needed) && (hintT -= dt) <= 0) {
-      hintT = 4;
-      floats.push({ x: 50, y: 26, text: 'Wird nicht gebraucht – ab auf den Kompost ♻️', life: 2 });
-    }
-  }
-  const COMPOST = { x: 9, y: 15 };
-  function compostAt(o) {
-    if (!o.carry.length || Math.hypot(o.x - COMPOST.x, o.y - COMPOST.y) > 8) return;
-    floats.push({ x: COMPOST.x + 4, y: COMPOST.y - 4, text: `♻️ ${o.carry.length} kompostiert`, life: 1.2 });
-    o.carry = [];
   }
 
   function checkMilestones() {
@@ -300,27 +246,25 @@
     }
   }
 
-  /* ---------- Helfer: ernten, was gebraucht wird ---------- */
+  /* ---------- Helfer: ernten zuerst, was bald verfault ---------- */
   function bestPatchFor(h) {
-    let best = null, bd = 1e9;
+    let best = null, bs = -1e9;
     for (const p of patches) {
-      if (!ripe(p) || p.claim || openNeed(p.crop) <= 0) continue;
+      if (!ripe(p) || p.claim) continue;
       const d = Math.hypot(p.x + p.w / 2 - h.x, p.y + p.h / 2 - h.y);
-      if (d < bd) { bd = d; best = p; }
+      const score = (p.age || 0) * 3 - d;   // alte (bald faule) Beete bevorzugen
+      if (score > bs) { bs = score; best = p; }
     }
     return best;
   }
   function updateHelper(h, dt) {
     const cap = 4;
     if (h.target && (!ripe(h.target) || h.target.claim !== h)) h.target = null;
-    const deliver = h.carry.length >= cap || (h.carry.length && !h.target && !bestPatchFor(h));
-    if (deliver) {
+    if (h.carry.length >= cap || (h.carry.length && !h.target && !bestPatchFor(h))) {
       if (h.target) { h.target.claim = null; h.target = null; }
       if (!inCounter(h) && (h.tx == null || h.ty > 24)) { h.tx = 34 + Math.random() * 32; h.ty = 22; }
       moveTo(h, 18, dt);
-      deliverAt(h, dt);
-      // was keiner mehr braucht, kommt auf den Kompost
-      if (inCounter(h) && h.carry.length && !h.carry.some(needed)) { floats.push({ x: h.x, y: h.y - 11, text: '♻️', life: 0.8, emoji: true }); h.carry = []; }
+      sellAt(h, dt);
       return;
     }
     if (!h.target) {
@@ -356,11 +300,9 @@
 
   function update(dt) {
     updatePatches(dt);
-    updateOrders(dt);
     moveTo(player, up('shoes'), dt);
     player.harvesting = harvestAt(player, up('tool'), up('basket'), dt);
-    deliverAt(player, dt);
-    compostAt(player);
+    sellAt(player, dt);
     syncHelpers();
     for (const h of helpers) updateHelper(h, dt);
     updateCarlo(dt);
@@ -399,15 +341,6 @@
     emoji('🧺', c.x + 7, c.y + 7.5, 5); emoji('⚖️', c.x + c.w / 2, c.y + 7, 5); emoji('💶', c.x + c.w - 7, c.y + 7.5, 5);
     ctx.fillStyle = '#fff'; ctx.font = `bold 2.2px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('MARKTSTAND', c.x + c.w / 2, c.y + 12.8);
-  }
-
-  function drawCompost() {
-    const { x, y } = COMPOST;
-    ctx.fillStyle = '#6b4a2a'; rr(x - 5, y - 3, 10, 7, 1); ctx.fill();
-    ctx.fillStyle = '#4e7a2a'; ctx.beginPath(); ctx.ellipse(x, y - 3, 4.5, 2, 0, Math.PI, 0); ctx.fill();
-    emoji('♻️', x, y + 0.5, 4.5);
-    ctx.fillStyle = '#4a3a20'; ctx.font = `600 2.1px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('Kompost', x, y + 6);
   }
 
   function drawPatch(p) {
@@ -499,7 +432,6 @@
     ctx.setTransform(k, 0, 0, k, 0, 0);
     drawGround();
     drawCounter();
-    drawCompost();
     for (const p of patches) drawPatch(p);
     drawLockedRows();
     if (player.tx != null) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.arc(player.tx, player.ty, 1.6, 0, 7); ctx.stroke(); }
@@ -513,18 +445,7 @@
   }
 
   /* ---------- HUD & Laden ---------- */
-  function renderOrders() {
-    const box = $('#run-orders');
-    if (!orders.length) { box.innerHTML = '<div class="ord empty">Gerade keine Kundschaft – die nächste kommt gleich …</div>'; return; }
-    box.innerHTML = orders.map((o) => {
-      const items = Object.keys(o.want).map((c) => `<b class="${o.left[c] > 0 ? '' : 'ok'}">${CROPS[c].e} ${o.want[c] - o.left[c]}/${o.want[c]}</b>`).join(' ');
-      const f = o.pat / o.patMax;
-      return `<div class="ord"><span class="on">${o.e} ${o.name}</span><span class="oi">${items}</span><i class="${f < 0.3 ? 'low' : ''}" style="width:${f * 100}%"></i></div>`;
-    }).join('');
-  }
-
   function hud() {
-    renderOrders();
     const m = M();
     $('#run-taler').textContent = '💶 ' + m.taler;
     $('#run-info').textContent = `${season().e} ${seasonName()} · ${UPGRADES.tool.levels[m.tool].e} · 🧺 ${player.carry.length}/${up('basket')}`;
@@ -574,7 +495,7 @@
         const m = M();
         Object.assign(m, { taler: 0, crops: 1, tool: 0, basket: 0, shoes: 0, fert: 0, helpers: 0, season: m.season + 1 });
         KG.save().stars += 2;
-        helpers = []; player.carry = []; orders = []; orderT = 1.5; buildPatches();
+        helpers = []; player.carry = []; buildPatches();
         KG.persist();
         $('#run-shop').classList.add('hidden');
         KG.toast(`${season().e} Willkommen im ${season().name}! +2 ⭐`);
@@ -631,15 +552,9 @@
     window.Sound && Sound.setTempo(100);
     resize(); hud();
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
-    if (M().seenIntro && !M().seenDemand) {
-      M().seenDemand = true; KG.persist();
-      KG.showModal('<h2>Neu im Erntelauf 🥕</h2><p><b>Nachfrage:</b> Oben stehen die Wünsche der Kundschaft. Verkauft wird nur, was bestellt ist – schnell liefern bringt Trinkgeld.</p><p><b>Kompost ♻️</b> links oben: dort wirfst du weg, was keiner braucht.</p><p><b>Verfaulen:</b> Reifes Gemüse blinkt, bevor es verfault. Ein verfaultes Beet ist kurz gesperrt.</p>',
-        [{ label: 'Alles klar!', cls: 'primary' }]);
-    }
     if (!M().seenIntro) {
-      M().seenDemand = true;
       M().seenIntro = true; KG.persist();
-      KG.showModal('<h2>Erntelauf 🥕</h2><p>Tippe aufs Feld, und Elisabeth läuft dorthin. Bleib auf einem reifen Beet stehen, um zu ernten.</p><p>Oben siehst du, was die Kundschaft am <b>Marktstand</b> haben möchte. Bring genau das hin, bevor die Geduld (der Balken) aufgebraucht ist – schnelle Lieferung gibt Trinkgeld. Was keiner braucht, kommt auf den <b>Kompost</b>.</p><p>Reifes Gemüse, das zu lange liegt, <b>verfault</b> – dann ist das Beet eine Weile gesperrt.</p><p>Im Laden kaufst du bessere Werkzeuge, größere Körbe, neue Beete und Helfer aus der Familie.</p><p>Vorsicht vor <b>Ziege Angelika</b> 🐐 – sie frisst dein Gemüse! Tipp sie an, um sie zu verjagen. Und Kater <b>Carlo</b> 🐈 freut sich übers Streicheln.</p>',
+      KG.showModal('<h2>Erntelauf 🥕</h2><p>Tippe aufs Feld, und Elisabeth läuft dorthin. Bleib auf einem reifen Beet stehen, um zu ernten.</p><p>Bring die Ernte zum <b>Marktstand</b> oben und verdiene Taler 💶.</p><p>Reifes Gemüse, das zu lange liegt, <b>verfault</b> – dann ist das Beet eine Weile gesperrt.</p><p>Im Laden kaufst du bessere Werkzeuge, größere Körbe, neue Beete und Helfer aus der Familie.</p><p>Vorsicht vor <b>Ziege Angelika</b> 🐐 – sie frisst dein Gemüse! Tipp sie an, um sie zu verjagen. Und Kater <b>Carlo</b> 🐈 freut sich übers Streicheln.</p>',
         [{ label: 'Los geht’s!', cls: 'primary' }]);
     }
   }
@@ -649,5 +564,5 @@
   $('#run-shop-btn').onclick = () => { renderShop(); $('#run-shop').classList.remove('hidden'); };
   $('#run-shop-close').onclick = () => $('#run-shop').classList.add('hidden');
 
-  window.__run = { orders: () => orders, goat, shoo, carlo, newSeason, allMaxed, player, patches: () => patches, helpers: () => helpers, M, update, draw };
+  window.__run = { goat, shoo, carlo, newSeason, allMaxed, player, patches: () => patches, helpers: () => helpers, M, update, draw };
 })();

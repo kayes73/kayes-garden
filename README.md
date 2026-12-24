@@ -43,10 +43,9 @@ Der Fortschritt wird im Browser gespeichert (localStorage).
 ## v2: Minispiel „Erntelauf“ 🥕
 
 Über den Knopf **Erntelauf** im Garten: Tippe aufs Feld, Elisabeth läuft hin. Auf reifen Beeten erntet sie.
-Am **Marktstand** warten bis zu drei Kunden mit Wünschen (z. B. „3 🥕 + 2 🥬“) und begrenzter Geduld –
-verkauft wird nur, was bestellt ist; schnelle Lieferung bringt Trinkgeld. Was keiner braucht, kommt auf den **Kompost**.
+Am **Marktstand** oben wird die Ernte gegen Taler 💶 verkauft.
 Reifes Gemüse, das zu lange liegt, blinkt erst und **verfault** dann – das Beet ist danach 8 Sekunden gesperrt.
-Helfer ernten nur, was gerade nachgefragt wird. Im Laden gibt es:
+Helfer ernten zuerst, was bald verfaulen würde. Im Laden gibt es:
 
 - Erntewerkzeug (Hände → Handschuhe → Schere → Sichel → Goldene Sichel)
 - Korb (5 → 8 → 12 → Schubkarre 20 → Traktor-Anhänger 35)
