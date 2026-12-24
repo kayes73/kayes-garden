@@ -238,6 +238,9 @@
   ];
   const TASK_BY_ID = Object.fromEntries(AREAS.flatMap((a) => a.tasks).map((t) => [t.id, t]));
 
+  // Tiere, die beim Antippen einen Laut machen
+  const CRITTERS = { '🦆': 'quack', '🐦': 'tweet', '🐓': 'cluck', '🐣': 'tweet', '🐐': 'bleat', '🐄': 'moo', '🐈': 'meow',
+    '🦩': 'honk', '🐇': 'squeak', '🦔': 'sniff', '🐝': 'buzz', '🕊️': 'coo' };
   const gardenEl = $('#garden');
   const sceneEls = [];
   const areaDone = (a) => a.tasks.every((t) => save.done.includes(t.id));
@@ -257,6 +260,15 @@
       el.style.top = it.y + '%';
       if (it.kind) { el.style.width = it.w + '%'; el.style.height = it.h + '%'; }
       else { el.style.fontSize = it.s + 'cqw'; el.textContent = it.e; }
+      const snd = CRITTERS[it.e];
+      if (snd) {
+        el.classList.add('critter');
+        el.addEventListener('click', () => {
+          if (el.classList.contains('ghost')) return;
+          window.Sound && Sound.play(snd);
+          el.classList.remove('boing'); void el.offsetWidth; el.classList.add('boing');
+        });
+      }
       gardenEl.appendChild(el);
       sceneEls.push({ it, el });
     }
@@ -358,6 +370,7 @@
     save.done.push(t.id);
     persist();
     refreshGarden(t.id);
+    window.Sound && Sound.play('sparkle');
     renderGardenUI(TASK_BY_ID[t.id].say);
     fillOrders();
     const sc = $('#star-count'); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
@@ -589,6 +602,9 @@
       }
     }
     for (const f of fx) showEffect(...f);
+    if (cleared.size || boxHits.size) window.Sound && Sound.play('pop', (opts.combo || 1) - 1);
+    if (fx.some((f) => f[0].s === 'bomb' || f[0].s === 'rainbow')) window.Sound && Sound.play('blast');
+    if ((opts.creates || []).length) window.Sound && Sound.play('special');
     let gained = 0;
     for (const k of cleared) {
       const [r, c] = unkey(k);
@@ -705,6 +721,7 @@
     const a = grid[r1][c1], b = grid[r2][c2];
     if (!a || !b || a.t === 'box' || b.t === 'box') return;
     busy = true; clearHint(); setSelected(null);
+    window.Sound && Sound.play('swap');
     grid[r1][c1] = b; grid[r2][c2] = a;
     place(a, r2, c2); place(b, r1, c1);
     await sleep(190);
@@ -722,6 +739,7 @@
     } else {
       grid[r1][c1] = a; grid[r2][c2] = b;
       place(a, r1, c1); place(b, r2, c2);
+      window.Sound && Sound.play('nope');
       await sleep(190);
       busy = false; scheduleHint();
       return;
@@ -765,6 +783,7 @@
   /* ================= Ende ================= */
   async function win() {
     over = true; clearHint();
+    window.Sound && Sound.play('win');
     const bonus = moves * 100;
     score += bonus; updateHUD();
     await sleep(350);
@@ -782,6 +801,7 @@
 
   function lose() {
     over = true; clearHint();
+    window.Sound && Sound.play('lose');
     const btns = [];
     if (!extraUsed) btns.push({ label: '+5 Züge (einmal pro Level)', cls: 'gold', fn: () => { extraUsed = true; moves += 5; over = false; busy = false; updateHUD(); scheduleHint(); } });
     btns.push({ label: 'Nochmal versuchen', cls: 'primary', fn: () => startLevel(L.n) });
@@ -952,6 +972,7 @@
     save.prod[p.id] = Date.now();
     persist();
     toast(`+${n} ${p.item} geerntet`);
+    window.Sound && Sound.play('harvest');
     updateWallet(); markRipe();
     if (activeScreen === 'market') renderMarket();
   }
@@ -1006,6 +1027,7 @@
     save.orders.splice(i, 1);
     fillOrders(); persist();
     toast(`${o.who} sagt danke! +${o.coins} 🪙${o.star ? ' +1 ⭐' : ''}`);
+    window.Sound && Sound.play('coin');
     updateWallet(); renderMarket();
   }
 
@@ -1052,6 +1074,7 @@
     if (p) save.prod[p.id] = Date.now();
     fillOrders(); persist();
     toast(`${s.e} ${s.name} gekauft!`);
+    window.Sound && Sound.play('coin');
     updateWallet(); renderMarket();
     refreshGarden(null);
   }
@@ -1061,6 +1084,7 @@
     save.inv[it] -= n;
     save.coins += n * ITEMS[it].p;
     persist(); updateWallet(); renderMarket();
+    window.Sound && Sound.play('coin');
   }
 
   /* --- Anzeige --- */
@@ -1198,6 +1222,19 @@
       [{ label: 'Abbrechen', cls: 'primary' },
        { label: 'Ja, zurücksetzen', fn: () => { save = loadSave(); Object.assign(save, { level: 1, stars: 0, done: [], coins: 0, points: 0, inv: {}, prod: {}, owned: [], orders: [], quests: [], mini: {} }); persist(); viewArea = 0; buildGarden(); renderGardenUI(); } }]);
   };
+
+  // Musik & Töne
+  function applySound() {
+    const st = save.settings || (save.settings = { music: true, sfx: true });
+    if (window.Sound) { Sound.setMusic(st.music); Sound.setSfx(st.sfx); }
+    $('#music-btn').textContent = st.music ? '🎵 Musik an' : '🎵 Musik aus';
+    $('#sfx-btn').textContent = st.sfx ? '🔊 Töne an' : '🔇 Töne aus';
+    $('#music-btn').classList.toggle('off', !st.music);
+    $('#sfx-btn').classList.toggle('off', !st.sfx);
+  }
+  $('#music-btn').onclick = () => { applySound(); save.settings.music = !save.settings.music; persist(); applySound(); };
+  $('#sfx-btn').onclick = () => { applySound(); save.settings.sfx = !save.settings.sfx; persist(); applySound(); };
+  applySound();
 
   buildGarden();
   renderGardenUI();

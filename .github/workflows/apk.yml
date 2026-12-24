@@ -26,7 +26,7 @@ jobs:
       - name: Spieldateien in die App kopieren
         run: |
           mkdir -p android/app/src/main/assets
-          cp index.html style.css game.js minigame.js android/app/src/main/assets/
+          cp index.html style.css audio.js game.js minigame.js android/app/src/main/assets/
 
       - name: APK bauen
         working-directory: android

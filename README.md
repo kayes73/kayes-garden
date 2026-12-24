@@ -62,12 +62,20 @@ alles fängt von vorne an, aber jeder Verkauf bringt dauerhaft +50 % mehr Taler,
 Bei 100, 500, 2000, 5000 und 10 000 verdienten Talern gibt es je einen ⭐ für den Garten.
 Version 1 ohne Minispiel liegt im Branch `v1`.
 
+## Musik & Töne
+
+Musik und Geräusche werden live im Browser erzeugt (Web Audio, keine Audiodateien):
+eine eigene Gartenmelodie (im Erntelauf etwas schneller), Tierlaute (Carlo miaut, Angelika meckert,
+Ente, Vögel, Hühner, Kuh, Ziege, Flamingo, Kaninchen, Igel, Bienen, Taube – Tiere im Garten antippen)
+und Spielgeräusche. Musik und Töne lassen sich unten im Garten getrennt ein- und ausschalten.
+
 ## Dateien
 
 - `index.html` – Aufbau der Seite
 - `style.css` – Aussehen und Animationen
 - `game.js` – Spiellogik (Match-3, Level, Garten, Speicherstand)
 - `minigame.js` – Minispiel Erntelauf
+- `audio.js` – Musik und Geräusche
 
 ## Android-App (APK)
 

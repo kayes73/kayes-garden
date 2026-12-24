@@ -111,6 +111,7 @@
   }
   function petCarlo() {
     carlo.nap = 2.5; carlo.tx = carlo.ty = null; carlo.purr = 1.5;
+    window.Sound && Sound.play('meow');
     if (carlo.petCd <= 0) {
       carlo.petCd = 30;
       const bonus = Math.round(5 * mult());
@@ -130,6 +131,7 @@
         goat.x = left ? -6 : W + 6; goat.y = goat.target.y + goat.target.h / 2 + 2;
         goat.tx = goat.target.x + goat.target.w / 2; goat.ty = goat.y;
         goat.state = 'sneak';
+        window.Sound && Sound.play('bleat');
         floats.push({ x: left ? 10 : W - 10, y: goat.y - 10, text: 'Mäh?', life: 1.2 });
         if (!M().seenGoat) { M().seenGoat = true; KG.persist(); KG.toast('🐐 Ziege Angelika frisst dein Gemüse! Tipp sie an!'); }
       }
@@ -152,6 +154,7 @@
         const p = goat.target;
         p.left--; if (p.left <= 0) { p.t = 0; p.left = 3; p.claim = null; }
         floats.push({ x: goat.x, y: goat.y - 9, text: 'Mampf!', life: 0.9 });
+        window.Sound && Sound.play('crunch');
       }
     }
     if (Math.abs(goat.x - before) > 0.001) goat.dir = goat.x > before ? 1 : -1;
@@ -160,6 +163,7 @@
   function shoo(byPlayer) {
     if (goat.state === 'away' || goat.state === 'flee') return;
     goat.state = 'flee'; goat.target = null;
+    if (byPlayer) window.Sound && Sound.play('bleat', true);
     goat.tx = goat.x < W / 2 ? -12 : W + 12; goat.ty = goat.y;
     if (byPlayer) floats.push({ x: goat.x, y: goat.y - 9, text: 'Mäh! Verjagt!', life: 1.2 });
   }
@@ -209,6 +213,7 @@
       p.left--;
       if (p.left <= 0) { p.t = 0; p.left = 3; p.claim = null; }
       o.carry.push(p.crop);
+      if (o === player) window.Sound && Sound.play('harvest');
       floats.push({ x: p.x + p.w / 2, y: p.y + 2, text: CROPS[p.crop].e, life: 0.8, emoji: true });
     }
     return true;
@@ -224,6 +229,7 @@
       const m = M();
       m.taler += v; m.total += v;
       floats.push({ x: o.x + (Math.random() - 0.5) * 6, y: o.y - 11, text: '+' + v, life: 0.9 });
+      if (o === player && o.carry.length % 3 === 0) window.Sound && Sound.play('coin');
       checkMilestones();
       saveTimer = 2;
     }
@@ -451,6 +457,7 @@
         KG.persist();
         $('#run-shop').classList.add('hidden');
         KG.toast(`${season().e} Willkommen im ${season().name}! +2 ⭐`);
+        window.Sound && Sound.play('win');
         hud();
       } }, { label: 'Noch nicht' }]);
   }
@@ -460,6 +467,7 @@
     if (m.taler < cost) return;
     m.taler -= cost; fn(); KG.persist();
     KG.toast('Gekauft!');
+    window.Sound && Sound.play('coin');
     renderShop(); hud();
   }
 
@@ -499,6 +507,7 @@
   function open() {
     if (!patches.length) buildPatches();
     KG.showScreen('run');
+    window.Sound && Sound.setTempo(112);
     resize(); hud();
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
     if (!M().seenIntro) {
@@ -509,7 +518,7 @@
   }
 
   $('#run-btn').onclick = open;
-  $('#run-back').onclick = () => { KG.persist(); KG.goGarden(); };
+  $('#run-back').onclick = () => { KG.persist(); window.Sound && Sound.setTempo(96); KG.goGarden(); };
   $('#run-shop-btn').onclick = () => { renderShop(); $('#run-shop').classList.remove('hidden'); };
   $('#run-shop-close').onclick = () => $('#run-shop').classList.add('hidden');
 

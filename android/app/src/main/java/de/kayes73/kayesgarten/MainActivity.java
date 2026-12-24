@@ -53,6 +53,12 @@ public class MainActivity extends Activity {
             v -> { if (!"1".equals(v)) finish(); });
     }
 
-    @Override protected void onPause() { super.onPause(); web.onPause(); }
-    @Override protected void onResume() { super.onResume(); web.onResume(); }
+    @Override protected void onPause() {
+        web.evaluateJavascript("window.Sound&&Sound.suspend()", null);
+        super.onPause(); web.onPause();
+    }
+    @Override protected void onResume() {
+        super.onResume(); web.onResume();
+        web.evaluateJavascript("window.Sound&&Sound.resume()", null);
+    }
 }
