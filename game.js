@@ -164,7 +164,7 @@
         { id: 'g_bucket', name: 'Wassereimer bereitstellen', cost: 1, say: 'Gießen nicht vergessen!' },
         { id: 'g_pepper', name: 'Paprika ziehen', cost: 2, say: 'Grüne Paprika – knackig und gesund.' },
         { id: 'g_orchid', name: 'Hibiskus pflegen', cost: 2, say: 'Schau, wie die Blüten leuchten!' },
-        { id: 'g_bees', name: 'Bienenhotel aufhängen', cost: 2, say: 'Das Gewächshaus ist fertig! Zum Schluss machen wir es uns im Wintergarten gemütlich …' },
+        { id: 'g_bees', name: 'Bienenstock für Team Sum-Sum', cost: 2, say: 'Team Sum-Sum ist eingezogen – sum, sum! 🐝 Das Gewächshaus ist fertig! Zum Schluss machen wir es uns im Wintergarten gemütlich …' },
       ],
       scene: [
         { task: 'g_web', before: true, e: '🕸️', x: 10, y: 10, s: 10 },
@@ -932,7 +932,7 @@
     { id: 'p_tom', task: 'g_tomato', item: '🍅', name: 'Tomaten', min: 6, yield: 3 },
     { id: 'p_berry', task: 'g_berry', item: '🍓', name: 'Erdbeeren', min: 5, yield: 2 },
     { id: 'p_herb', task: 'g_herbs', item: '🌿', name: 'Kräuterbeet', min: 4, yield: 2 },
-    { id: 'p_honey', task: 'g_bees', item: '🍯', name: 'Bienenhotel', min: 20, yield: 1 },
+    { id: 'p_honey', task: 'g_bees', item: '🍯', name: 'Team Sum-Sum', min: 20, yield: 1 },
     { id: 'p_lemon', task: 'w_lemon', item: '🍋', name: 'Zitronenbäumchen', min: 12, yield: 2 },
   ];
   const SHOP = [

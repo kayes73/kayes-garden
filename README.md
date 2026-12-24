@@ -31,7 +31,7 @@ Ein neuer Bereich wird frei, sobald der vorige fertig ist. Die Level gehen endlo
 
 ### Ernte, Markt & Quests
 
-- Blumenbeet, Apfelbaum, Gemüsebeet, Tomaten, Erdbeeren, Kräuter, Bienen und Zitronen liefern nach Erledigung ihrer Aufgabe regelmäßig Ernte (echte Zeit, läuft auch, wenn das Spiel zu ist). Reife Pflanzen wackeln im Garten und lassen sich antippen.
+- Blumenbeet, Apfelbaum, Gemüsebeet, Tomaten, Erdbeeren, Kräuter, Team Sum-Sum (Bienenstock) und Zitronen liefern nach Erledigung ihrer Aufgabe regelmäßig Ernte (echte Zeit, läuft auch, wenn das Spiel zu ist). Reife Pflanzen wackeln im Garten und lassen sich antippen.
 - Nachbarn schicken Bestellungen: Ernte liefern → Münzen 🪙, manchmal +1 ⭐.
 - Quests für zwischendurch (z. B. „Räume 40 🌸 ab“) werden beim Spielen erfüllt.
 - Im Laden gibt es Erweiterungen: Hühnerstall, Kirschbaum, Ziege, Kuh, Saftpresse, Flamingo, Kaninchen, Sonnenschirm, Klavier, Dünger, Gewächshaus-Heizung, Erntekorb, Marktstand, Sternenregen, Glücksklee (+2 Züge), Startbombe.
