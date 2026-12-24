@@ -51,6 +51,14 @@ am **Marktstand** oben wird die Ernte gegen Taler 💶 verkauft. Im Laden gibt e
 - Neue Beete: Salat, Tomaten, Kürbisse, Erdbeeren
 - Helfer aus der Familie: Enkel Leo, Enkelin Mira, Sohn Klaus, Schwiegertochter Nicole
 
+- Gartenzaun gegen Ziege Angelika
+
+Vorsicht vor **Ziege Angelika** 🐐: Sie schleicht sich aufs Feld und frisst reifes Gemüse. Antippen (oder hinlaufen) verjagt sie.
+**Kater Carlo** 🐈 streunt übers Feld – Streicheln bringt alle 30 Sekunden ein paar Taler.
+
+Ist alles gekauft, beginnt eine **neue Saison** (Frühling → Sommer → Herbst → Winter → nächstes Jahr):
+alles fängt von vorne an, aber jeder Verkauf bringt dauerhaft +50 % mehr Taler, und es gibt 2 ⭐.
+
 Bei 100, 500, 2000, 5000 und 10 000 verdienten Talern gibt es je einen ⭐ für den Garten.
 Version 1 ohne Minispiel liegt im Branch `v1`.
 

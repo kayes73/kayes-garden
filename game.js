@@ -206,7 +206,7 @@
         { id: 'w_books', name: 'Bücherregal einräumen', cost: 1, say: 'Meine Lieblingsromane haben endlich einen Platz.' },
         { id: 'w_lemon', name: 'Zitronenbäumchen', cost: 2, say: 'Ein Hauch Süden mitten im Winter!' },
         { id: 'w_stove', name: 'Ofen anheizen', cost: 2, say: 'Schön warm hier drin.' },
-        { id: 'w_cat', name: 'Platz für die Katze', cost: 1, say: 'Die Katze hat sich sofort eingerollt. 🐾' },
+        { id: 'w_cat', name: 'Körbchen für Kater Carlo', cost: 1, say: 'Kater Carlo hat sich sofort eingerollt. Schnurr! 🐾' },
         { id: 'w_tree', name: 'Weihnachtsbaum schmücken', cost: 2, say: 'Frohe Weihnachten! 🎄' },
         { id: 'w_photos', name: 'Familienfotos aufhängen', cost: 2, say: 'Alles ist fertig – der schönste Garten weit und breit. Danke, dass du mir geholfen hast! 💚' },
       ],

@@ -183,6 +183,7 @@ footer { text-align: center; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; }
 .sheet-head h2 { margin: 0; color: #24501f; font-size: 1.25rem; }
 #run-shop-list { display: flex; flex-direction: column; gap: 8px; }
+.mrow.season { background: linear-gradient(#fff6d6, #ffe9a8); box-shadow: 0 0 0 2px #f2b632; }
 
 /* ---------- Spiel ---------- */
 .hud { display: flex; align-items: center; gap: 10px; }

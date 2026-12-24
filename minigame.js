@@ -49,15 +49,25 @@
     { name: 'Schwiegertochter Nicole', cost: 3500, body: '#8e5cc7', hair: '#2e2420', skin: '#f2c7a5' },
   ];
   const MILESTONES = [100, 500, 2000, 5000, 10000];
+  const SEASONS = [
+    { name: 'Frühling', e: '🌷', grass: '#8cc46c', stripe: 'rgba(255,255,255,.06)' },
+    { name: 'Sommer', e: '☀️', grass: '#9cc455', stripe: 'rgba(255,240,150,.10)' },
+    { name: 'Herbst', e: '🍂', grass: '#b5a956', stripe: 'rgba(200,110,40,.10)' },
+    { name: 'Winter', e: '❄️', grass: '#cfdfe6', stripe: 'rgba(255,255,255,.35)' },
+  ];
 
   function M() {
     const s = KG.save();
-    const def = { taler: 0, total: 0, crops: 1, tool: 0, basket: 0, shoes: 0, fert: 0, helpers: 0, ms: 0 };
+    const def = { taler: 0, total: 0, crops: 1, tool: 0, basket: 0, shoes: 0, fert: 0, helpers: 0, ms: 0, season: 0, fence: 0 };
     if (!s.mini) s.mini = {};
     for (const key in def) if (!(key in s.mini)) s.mini[key] = def[key];
     return s.mini;
   }
   const up = (k) => UPGRADES[k].levels[M()[k]].v;
+  const season = () => SEASONS[M().season % 4];
+  const seasonName = () => season().name + (M().season >= 4 ? ` (Jahr ${Math.floor(M().season / 4) + 1})` : '');
+  const mult = () => 1 + 0.5 * M().season;  // jede Saison +50 % Taler
+  const allMaxed = () => { const m = M(); return Object.keys(UPGRADES).every((k) => m[k] >= UPGRADES[k].levels.length - 1) && m.crops >= CROPS.length && m.helpers >= HELPERS.length; };
 
   /* ---------- Welt ---------- */
   const COUNTER = { x: 28, y: 5, w: 44, h: 13 };
@@ -84,6 +94,98 @@
     }
   }
   let floats = [];
+
+  /* ---------- Kater Carlo ---------- */
+  const carlo = { x: 80, y: 28, tx: null, ty: null, phase: 0, moving: false, nap: 0, dir: 1, petCd: 0, purr: 0 };
+  function updateCarlo(dt) {
+    carlo.petCd = Math.max(0, carlo.petCd - dt);
+    carlo.purr = Math.max(0, carlo.purr - dt);
+    if (carlo.nap > 0) { carlo.nap -= dt; return; }
+    if (carlo.tx == null) {
+      if (Math.random() < 0.3) { carlo.nap = 3 + Math.random() * 6; return; }
+      carlo.tx = 6 + Math.random() * 88; carlo.ty = 24 + Math.random() * 115;
+    }
+    const before = carlo.x;
+    moveTo(carlo, 9, dt);
+    if (Math.abs(carlo.x - before) > 0.001) carlo.dir = carlo.x > before ? 1 : -1;
+  }
+  function petCarlo() {
+    carlo.nap = 2.5; carlo.tx = carlo.ty = null; carlo.purr = 1.5;
+    if (carlo.petCd <= 0) {
+      carlo.petCd = 30;
+      const bonus = Math.round(5 * mult());
+      M().taler += bonus; M().total += bonus; checkMilestones(); KG.persist();
+      floats.push({ x: carlo.x, y: carlo.y - 8, text: `Miau! +${bonus}`, life: 1.4 });
+    } else floats.push({ x: carlo.x, y: carlo.y - 8, text: '❤️', life: 1, emoji: true });
+  }
+  /* ---------- Ziege Angelika: frisst das Gemüse ---------- */
+  const goat = { x: -8, y: 60, tx: null, ty: null, phase: 0, moving: false, state: 'away', wait: 20, eatT: 0, target: null, dir: 1 };
+  function updateGoat(dt) {
+    if (goat.state === 'away') {
+      goat.wait -= dt;
+      const ripeP = patches.filter(ripe);
+      if (goat.wait <= 0 && ripeP.length) {
+        goat.target = ripeP[Math.floor(Math.random() * ripeP.length)];
+        const left = Math.random() < 0.5;
+        goat.x = left ? -6 : W + 6; goat.y = goat.target.y + goat.target.h / 2 + 2;
+        goat.tx = goat.target.x + goat.target.w / 2; goat.ty = goat.y;
+        goat.state = 'sneak';
+        floats.push({ x: left ? 10 : W - 10, y: goat.y - 10, text: 'Mäh?', life: 1.2 });
+        if (!M().seenGoat) { M().seenGoat = true; KG.persist(); KG.toast('🐐 Ziege Angelika frisst dein Gemüse! Tipp sie an!'); }
+      }
+      return;
+    }
+    const before = goat.x;
+    if (goat.state === 'flee') {
+      moveTo(goat, 30, dt);
+      goat.x += (goat.tx - goat.x) * 0;  // Richtung kommt von moveTo
+      if (goat.tx == null || goat.x < -5 || goat.x > W + 5) { goat.state = 'away'; goat.wait = (25 + Math.random() * 20) * (M().fence ? 2 : 1); goat.x = -50; }
+    } else if (goat.state === 'sneak') {
+      if (moveTo(goat, 8, dt) || onPatch(goat, goat.target)) goat.state = 'eat';
+    } else if (goat.state === 'eat') {
+      if (!ripe(goat.target)) {
+        const next = patches.filter(ripe).sort((a, b) => Math.hypot(a.x - goat.x, a.y - goat.y) - Math.hypot(b.x - goat.x, b.y - goat.y))[0];
+        if (next) { goat.target = next; goat.tx = next.x + next.w / 2; goat.ty = next.y + next.h / 2 + 2; goat.state = 'sneak'; }
+        else shoo(false);
+      } else if ((goat.eatT += dt) > 1.6) {
+        goat.eatT = 0;
+        const p = goat.target;
+        p.left--; if (p.left <= 0) { p.t = 0; p.left = 3; p.claim = null; }
+        floats.push({ x: goat.x, y: goat.y - 9, text: 'Mampf!', life: 0.9 });
+      }
+    }
+    if (Math.abs(goat.x - before) > 0.001) goat.dir = goat.x > before ? 1 : -1;
+    if (goat.state !== 'flee' && Math.hypot(player.x - goat.x, player.y - goat.y) < 6) shoo(true);
+  }
+  function shoo(byPlayer) {
+    if (goat.state === 'away' || goat.state === 'flee') return;
+    goat.state = 'flee'; goat.target = null;
+    goat.tx = goat.x < W / 2 ? -12 : W + 12; goat.ty = goat.y;
+    if (byPlayer) floats.push({ x: goat.x, y: goat.y - 9, text: 'Mäh! Verjagt!', life: 1.2 });
+  }
+  function drawGoat() {
+    if (goat.state === 'away') return;
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(goat.x, goat.y + 0.3, 3.2, 1, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(goat.x, goat.y - 2.8 + (goat.state === 'eat' ? Math.sin(performance.now() / 120) * 0.3 : 0));
+    if (goat.dir > 0) ctx.scale(-1, 1);
+    emoji('🐐', 0, 0, 7);
+    ctx.restore();
+    ctx.font = `700 2.2px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.strokeStyle = 'rgba(120,30,20,.8)'; ctx.lineWidth = 0.5; ctx.strokeText('Angelika', goat.x, goat.y + 2.6); ctx.fillText('Angelika', goat.x, goat.y + 2.6);
+    if (goat.state === 'eat') emoji('❗', goat.x, goat.y - 10, 3.5);
+  }
+
+  function drawCarlo() {
+    ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(carlo.x, carlo.y + 0.3, 3, 0.9, 0, 0, 7); ctx.fill();
+    ctx.save(); ctx.translate(carlo.x, carlo.y - 2.4 + (carlo.moving ? Math.abs(Math.sin(carlo.phase)) * -0.4 : 0));
+    if (carlo.dir < 0) ctx.scale(-1, 1);
+    emoji(carlo.nap > 0 && carlo.purr <= 0 ? '🐈' : '🐈', 0, 0, 6);
+    ctx.restore();
+    if (carlo.nap > 0 && carlo.purr <= 0) emoji('💤', carlo.x + 3, carlo.y - 6, 3);
+    if (carlo.purr > 0) emoji('💕', carlo.x, carlo.y - 7, 3);
+    ctx.font = `600 2.2px system-ui,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('Carlo', carlo.x, carlo.y + 2.4);
+  }
 
   /* ---------- Bewegung & Logik ---------- */
   function moveTo(o, speed, dt) {
@@ -118,7 +220,7 @@
     o.sellT += dt;
     while (o.sellT > 0.07 && o.carry.length) {
       o.sellT -= 0.07;
-      const v = CROPS[o.carry.pop()].value;
+      const v = Math.round(CROPS[o.carry.pop()].value * mult());
       const m = M();
       m.taler += v; m.total += v;
       floats.push({ x: o.x + (Math.random() - 0.5) * 6, y: o.y - 11, text: '+' + v, life: 0.9 });
@@ -169,6 +271,8 @@
     sellAt(player, dt);
     syncHelpers();
     for (const h of helpers) updateHelper(h, dt);
+    updateCarlo(dt);
+    updateGoat(dt);
     for (const f of floats) { f.life -= dt; f.y -= dt * 8; }
     floats = floats.filter((f) => f.life > 0);
     if (saveTimer > 0 && (saveTimer -= dt) <= 0) KG.persist();
@@ -180,14 +284,18 @@
   let k = 4;
 
   function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
-  function emoji(e, x, y, size) { ctx.font = `${size}px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); }
+  function emoji(e, x, y, size) { ctx.fillStyle = '#000'; ctx.font = `${size}px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); }
 
   function drawGround() {
-    ctx.fillStyle = '#8cc46c'; ctx.fillRect(0, 0, W, H);
-    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    ctx.fillStyle = season().grass; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = season().stripe;
     for (let y = 0; y < H; y += 8) ctx.fillRect(0, y, W, 4);
     ctx.fillStyle = '#e4cf9c'; rr(-2, -2, W + 4, 30, 4); ctx.fill();
     ctx.fillStyle = '#d6bd85'; for (let x = 4; x < W; x += 9) { ctx.beginPath(); ctx.arc(x, 24 + (x % 3), 0.7, 0, 7); ctx.fill(); }
+    const sn = M().season % 4;
+    if (sn === 2) for (let i = 0; i < 14; i++) emoji('🍂', (i * 37) % 97 + 2, 30 + ((i * 53) % 110), 3);
+    if (sn === 3) { ctx.fillStyle = '#fff'; const t = performance.now() / 1000; for (let i = 0; i < 40; i++) { ctx.beginPath(); ctx.arc((i * 29 + Math.sin(t + i) * 3) % 100, (i * 41 + t * 6) % H, 0.45, 0, 7); ctx.fill(); } }
+    if (sn === 1) for (let i = 0; i < 8; i++) emoji('🌼', (i * 43) % 95 + 3, 32 + ((i * 67) % 108), 2.6);
   }
 
   function drawCounter() {
@@ -279,7 +387,7 @@
     for (const p of patches) drawPatch(p);
     drawLockedRows();
     if (player.tx != null) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.arc(player.tx, player.ty, 1.6, 0, 7); ctx.stroke(); }
-    [player, ...helpers].sort((a, b) => a.y - b.y).forEach(drawPerson);
+    [player, ...helpers, carlo, goat].sort((a, b) => a.y - b.y).forEach((o) => (o === carlo ? drawCarlo() : o === goat ? drawGoat() : drawPerson(o)));
     for (const f of floats) {
       ctx.globalAlpha = Math.min(1, f.life * 2);
       if (f.emoji) emoji(f.text, f.x, f.y, 4);
@@ -292,7 +400,7 @@
   function hud() {
     const m = M();
     $('#run-taler').textContent = '💶 ' + m.taler;
-    $('#run-info').textContent = `${UPGRADES.tool.levels[m.tool].e} ${UPGRADES.tool.levels[m.tool].name} · 🧺 ${player.carry.length}/${up('basket')}`;
+    $('#run-info').textContent = `${season().e} ${seasonName()} · ${UPGRADES.tool.levels[m.tool].e} · 🧺 ${player.carry.length}/${up('basket')}`;
     const next = MILESTONES[m.ms];
     $('#run-goal').textContent = next ? `Nächster ⭐ bei ${next} verdienten Talern (${m.total}/${next})` : 'Alle Sterne-Belohnungen geholt!';
   }
@@ -301,6 +409,16 @@
     const m = M();
     const box = $('#run-shop-list');
     box.innerHTML = '';
+    const nextS = SEASONS[(m.season + 1) % 4];
+    const info = document.createElement('div'); info.className = 'mrow';
+    if (allMaxed()) {
+      info.classList.add('season');
+      info.innerHTML = `<span class="me">${nextS.e}</span><span class="mt"><b>Alles geschafft! Neue Saison: ${nextS.name}</b><small>Alles fängt von vorne an, aber jeder Verkauf bringt dauerhaft +50 % mehr Taler (dann ×${mult() + 0.5}). Belohnung: 2 ⭐ für den Garten.</small></span>`;
+      const b = document.createElement('button'); b.className = 'gold'; b.textContent = 'Starten'; b.onclick = newSeason; info.appendChild(b);
+    } else {
+      info.innerHTML = `<span class="me">${season().e}</span><span class="mt"><b>Saison: ${seasonName()}</b><small>Taler-Bonus ×${mult()}. Kauf alles, dann beginnt die nächste Saison mit noch mehr Bonus.</small></span>`;
+    }
+    box.appendChild(info);
     const add = (icon, title, sub, cost, fn, done) => {
       const r = document.createElement('div'); r.className = 'mrow';
       r.innerHTML = `<span class="me">${icon}</span><span class="mt"><b>${title}</b><small>${sub}</small></span>`;
@@ -316,10 +434,27 @@
     const nc = CROPS[m.crops];
     if (nc) add(nc.e, `Neues Beet: ${nc.name}`, `${nc.value} Taler pro Stück`, nc.cost, () => buy(() => { m.crops++; }, nc.cost));
     else add('🌾', 'Alle Beete freigeschaltet', '', 0, null, '✓');
+    if (!m.fence) add('🚧', 'Gartenzaun', 'Ziege Angelika kommt nur noch halb so oft', 500, () => buy(() => { m.fence = 1; }, 500));
+    else add('🚧', 'Gartenzaun', 'Angelika kommt nur noch halb so oft', 0, null, '✓ gebaut');
     const nh = HELPERS[m.helpers];
     if (nh) add('🧑‍🌾', `Helfer: ${nh.name}`, 'Erntet selbstständig und bringt alles zum Marktstand', nh.cost, () => buy(() => { m.helpers++; }, nh.cost));
     else add('👨‍👩‍👧‍👦', 'Die ganze Familie hilft mit', '', 0, null, '✓');
   }
+  function newSeason() {
+    if (!allMaxed()) return;
+    KG.showModal(`<h2>Neue Saison? ${SEASONS[(M().season + 1) % 4].e}</h2><p>Werkzeug, Korb, Schuhe, Dünger, Beete und Helfer gehen zurück auf den Anfang, und deine Taler werden verbraucht. Dafür gibt es <b>2 ⭐</b> und dauerhaft <b>+50 % Taler</b> pro Verkauf.</p>`,
+      [{ label: 'Ja, neue Saison!', cls: 'primary', fn: () => {
+        const m = M();
+        Object.assign(m, { taler: 0, crops: 1, tool: 0, basket: 0, shoes: 0, fert: 0, helpers: 0, season: m.season + 1 });
+        KG.save().stars += 2;
+        helpers = []; player.carry = []; buildPatches();
+        KG.persist();
+        $('#run-shop').classList.add('hidden');
+        KG.toast(`${season().e} Willkommen im ${season().name}! +2 ⭐`);
+        hud();
+      } }, { label: 'Noch nicht' }]);
+  }
+
   function buy(fn, cost) {
     const m = M();
     if (m.taler < cost) return;
@@ -334,7 +469,7 @@
     const r = cv.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
   }
-  cv.addEventListener('pointerdown', (e) => { holding = true; [player.tx, player.ty] = toWorld(e); try { cv.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } });
+  cv.addEventListener('pointerdown', (e) => { const [wx, wy] = toWorld(e); if (goat.state !== 'away' && goat.state !== 'flee' && Math.hypot(wx - goat.x, wy - (goat.y - 2.8)) < 6) { shoo(true); return; } if (Math.hypot(wx - carlo.x, wy - (carlo.y - 2.5)) < 5) { petCarlo(); return; } holding = true; [player.tx, player.ty] = [wx, wy]; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } });
   cv.addEventListener('pointermove', (e) => { if (holding) [player.tx, player.ty] = toWorld(e); });
   cv.addEventListener('pointerup', () => { holding = false; });
   cv.addEventListener('pointercancel', () => { holding = false; });
@@ -368,7 +503,7 @@
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
     if (!M().seenIntro) {
       M().seenIntro = true; KG.persist();
-      KG.showModal('<h2>Erntelauf 🥕</h2><p>Tippe aufs Feld, und Elisabeth läuft dorthin. Bleib auf einem reifen Beet stehen, um zu ernten. Bring die Ernte zum <b>Marktstand</b> oben und verdiene Taler 💶.</p><p>Im Laden kaufst du bessere Werkzeuge, größere Körbe, neue Beete und Helfer aus der Familie.</p>',
+      KG.showModal('<h2>Erntelauf 🥕</h2><p>Tippe aufs Feld, und Elisabeth läuft dorthin. Bleib auf einem reifen Beet stehen, um zu ernten. Bring die Ernte zum <b>Marktstand</b> oben und verdiene Taler 💶.</p><p>Im Laden kaufst du bessere Werkzeuge, größere Körbe, neue Beete und Helfer aus der Familie.</p><p>Vorsicht vor <b>Ziege Angelika</b> 🐐 – sie frisst dein Gemüse! Tipp sie an, um sie zu verjagen. Und Kater <b>Carlo</b> 🐈 freut sich übers Streicheln.</p>',
         [{ label: 'Los geht’s!', cls: 'primary' }]);
     }
   }
@@ -378,5 +513,5 @@
   $('#run-shop-btn').onclick = () => { renderShop(); $('#run-shop').classList.remove('hidden'); };
   $('#run-shop-close').onclick = () => $('#run-shop').classList.add('hidden');
 
-  window.__run = { player, patches: () => patches, helpers: () => helpers, M, update, draw };
+  window.__run = { goat, shoo, carlo, newSeason, allMaxed, player, patches: () => patches, helpers: () => helpers, M, update, draw };
 })();
