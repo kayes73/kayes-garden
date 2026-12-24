@@ -821,10 +821,11 @@
   let activeScreen = 'garden';
   function showScreen(name) {
     activeScreen = name;
-    for (const n of ['garden', 'game', 'market']) $('#' + n + '-screen').classList.toggle('active', name === n);
+    for (const n of ['garden', 'game', 'market', 'run']) $('#' + n + '-screen').classList.toggle('active', name === n);
     window.scrollTo(0, 0);
   }
   function goGarden() {
+    persist();
     over = true; clearHint();
     showScreen('garden');
     if (viewArea !== currentArea()) { viewArea = currentArea(); buildGarden(); }
@@ -1195,12 +1196,18 @@
   $('#reset-btn').onclick = () => {
     showModal('<h2>Alles zurücksetzen?</h2><p>Level, Sterne und Garten werden gelöscht.</p>',
       [{ label: 'Abbrechen', cls: 'primary' },
-       { label: 'Ja, zurücksetzen', fn: () => { save = loadSave(); Object.assign(save, { level: 1, stars: 0, done: [], coins: 0, points: 0, inv: {}, prod: {}, owned: [], orders: [], quests: [] }); persist(); viewArea = 0; buildGarden(); renderGardenUI(); } }]);
+       { label: 'Ja, zurücksetzen', fn: () => { save = loadSave(); Object.assign(save, { level: 1, stars: 0, done: [], coins: 0, points: 0, inv: {}, prod: {}, owned: [], orders: [], quests: [], mini: {} }); persist(); viewArea = 0; buildGarden(); renderGardenUI(); } }]);
   };
 
   buildGarden();
   renderGardenUI();
 
   // Für Tests
+  // Schnittstelle für das Minispiel (minigame.js)
+  window.KG = {
+    save: () => save, persist, toast, showScreen, goGarden, showModal,
+    activeScreen: () => activeScreen,
+  };
+
   window.__kg = { get grid() { return grid; }, get goals() { return goals; }, get moves() { return moves; }, findMove, trySwap, get busy() { return busy; } };
 })();

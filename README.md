@@ -40,11 +40,26 @@ Ein neuer Bereich wird frei, sobald der vorige fertig ist. Die Level gehen endlo
 
 Der Fortschritt wird im Browser gespeichert (localStorage).
 
+## v2: Minispiel „Erntelauf“ 🥕
+
+Über den Knopf **Erntelauf** im Garten: Tippe aufs Feld, Elisabeth läuft hin. Auf reifen Beeten erntet sie,
+am **Marktstand** oben wird die Ernte gegen Taler 💶 verkauft. Im Laden gibt es:
+
+- Erntewerkzeug (Hände → Handschuhe → Schere → Sichel → Goldene Sichel)
+- Korb (5 → 8 → 12 → Schubkarre 20 → Traktor-Anhänger 35)
+- Schuhe (schneller laufen) und Dünger (schneller wachsen)
+- Neue Beete: Salat, Tomaten, Kürbisse, Erdbeeren
+- Helfer aus der Familie: Enkel Leo, Enkelin Mira, Sohn Klaus, Schwiegertochter Nicole
+
+Bei 100, 500, 2000, 5000 und 10 000 verdienten Talern gibt es je einen ⭐ für den Garten.
+Version 1 ohne Minispiel liegt im Branch `v1`.
+
 ## Dateien
 
 - `index.html` – Aufbau der Seite
 - `style.css` – Aussehen und Animationen
 - `game.js` – Spiellogik (Match-3, Level, Garten, Speicherstand)
+- `minigame.js` – Minispiel Erntelauf
 
 ## Android-App (APK)
 

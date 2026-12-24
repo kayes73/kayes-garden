@@ -57,6 +57,7 @@
     <div class="tasks" id="tasks"></div>
 
     <button class="play-btn" id="play-btn">▶ Level 1</button>
+    <button class="run-btn" id="run-btn">🥕 Erntelauf <small>Minispiel</small></button>
     <button class="market-btn" id="market-btn">🧺 Ernte &amp; Markt <span id="market-badge" class="badge hidden"></span></button>
 
     <footer>
@@ -96,8 +97,27 @@
     <div id="market-body"></div>
   </section>
 
+  <!-- Minispiel: Erntelauf -->
+  <section id="run-screen" class="screen">
+    <header class="topbar">
+      <button id="run-back" class="round" aria-label="Zurück zum Garten">🏡</button>
+      <h1>Erntelauf</h1>
+      <div class="stars" id="run-taler">💶 0</div>
+    </header>
+    <div class="run-bar"><span id="run-info"></span><button id="run-shop-btn">🛒 Laden</button></div>
+    <div id="run-wrap"><canvas id="run-canvas" aria-label="Erntefeld"></canvas></div>
+    <p class="help" id="run-goal"></p>
+    <div id="run-shop" class="sheet hidden">
+      <div class="sheet-card">
+        <div class="sheet-head"><h2>🛒 Verbesserungen</h2><button id="run-shop-close" class="round" aria-label="Schließen">✕</button></div>
+        <div id="run-shop-list"></div>
+      </div>
+    </div>
+  </section>
+
   <div id="modal" class="modal hidden"><div class="card" id="modal-card"></div></div>
 
   <script src="game.js"></script>
+  <script src="minigame.js"></script>
 </body>
 </html>

@@ -1,0 +1,382 @@
+'use strict';
+/* Erntelauf – Minispiel: über das Feld laufen, ernten, am Marktstand verkaufen, verbessern */
+(() => {
+  const KG = window.KG;
+  const $ = (s) => document.querySelector(s);
+  const W = 100, H = 145;                 // Weltgröße in Einheiten
+  const EMOJI_FONT = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+
+  /* ---------- Spieldaten ---------- */
+  const CROPS = [
+    { e: '🥕', name: 'Karotten', grow: 4, value: 1, cost: 0 },
+    { e: '🥬', name: 'Salat', grow: 6, value: 2, cost: 40 },
+    { e: '🍅', name: 'Tomaten', grow: 9, value: 4, cost: 150 },
+    { e: '🎃', name: 'Kürbisse', grow: 14, value: 8, cost: 450 },
+    { e: '🍓', name: 'Erdbeeren', grow: 18, value: 14, cost: 1200 },
+  ];
+  const UPGRADES = {
+    tool: { title: 'Erntewerkzeug', levels: [
+      { e: '✋', name: 'Hände', v: 1 },
+      { e: '🧤', name: 'Gartenhandschuhe', v: 1.7, cost: 25 },
+      { e: '✂️', name: 'Gartenschere', v: 2.6, cost: 90 },
+      { e: '🌙', name: 'Sichel', v: 4, cost: 300 },
+      { e: '🌟', name: 'Goldene Sichel', v: 6, cost: 900 },
+    ], unit: (v) => `Erntetempo ×${v}` },
+    basket: { title: 'Korb', levels: [
+      { e: '🧺', name: 'Kleiner Korb', v: 5 },
+      { e: '🧺', name: 'Weidenkorb', v: 8, cost: 15 },
+      { e: '🧺', name: 'Großer Korb', v: 12, cost: 70 },
+      { e: '🛒', name: 'Schubkarre', v: 20, cost: 250 },
+      { e: '🚜', name: 'Traktor-Anhänger', v: 35, cost: 800 },
+    ], unit: (v) => `${v} Stück Platz` },
+    shoes: { title: 'Schuhe', levels: [
+      { e: '🩴', name: 'Hausschuhe', v: 24 },
+      { e: '👟', name: 'Turnschuhe', v: 30, cost: 30 },
+      { e: '🥾', name: 'Wanderstiefel', v: 37, cost: 140 },
+      { e: '⚡', name: 'Flitzeschuhe', v: 46, cost: 450 },
+    ], unit: (v) => `Tempo ${v}` },
+    fert: { title: 'Dünger', levels: [
+      { e: '💧', name: 'Gießkanne', v: 1 },
+      { e: '🧪', name: 'Dünger', v: 0.75, cost: 60 },
+      { e: '🧪', name: 'Kompost', v: 0.55, cost: 250 },
+      { e: '🌈', name: 'Zauberdünger', v: 0.4, cost: 800 },
+    ], unit: (v) => `Wachstum ×${Math.round(100 / v) / 100}` },
+  };
+  const HELPERS = [
+    { name: 'Enkel Leo', cost: 200, body: '#3a7bd5', hair: '#6b4220', skin: '#f2c7a5' },
+    { name: 'Enkelin Mira', cost: 650, body: '#d94f8a', hair: '#c9a23a', skin: '#f4cdb4' },
+    { name: 'Sohn Klaus', cost: 1600, body: '#4a8a3a', hair: '#5a4030', skin: '#e9b995' },
+    { name: 'Schwiegertochter Nicole', cost: 3500, body: '#8e5cc7', hair: '#2e2420', skin: '#f2c7a5' },
+  ];
+  const MILESTONES = [100, 500, 2000, 5000, 10000];
+
+  function M() {
+    const s = KG.save();
+    const def = { taler: 0, total: 0, crops: 1, tool: 0, basket: 0, shoes: 0, fert: 0, helpers: 0, ms: 0 };
+    if (!s.mini) s.mini = {};
+    for (const key in def) if (!(key in s.mini)) s.mini[key] = def[key];
+    return s.mini;
+  }
+  const up = (k) => UPGRADES[k].levels[M()[k]].v;
+
+  /* ---------- Welt ---------- */
+  const COUNTER = { x: 28, y: 5, w: 44, h: 13 };
+  const inCounter = (p) => p.x > 22 && p.x < 78 && p.y < 26;
+  let patches = [];
+  function buildPatches() {
+    patches = [];
+    CROPS.forEach((c, i) => {
+      for (let j = 0; j < 4; j++) {
+        patches.push({ crop: i, x: 6 + j * 22.5, y: 34 + i * 21.5, w: 19, h: 15, t: Math.random() * c.grow, cut: 0, left: 3, claim: null });
+      }
+    });
+  }
+  const ripe = (p) => p.crop < M().crops && p.t >= CROPS[p.crop].grow * up('fert');
+  const onPatch = (o, p) => o.x > p.x - 1 && o.x < p.x + p.w + 1 && o.y > p.y + 1 && o.y < p.y + p.h + 3;
+
+  const player = { x: 50, y: 27, tx: null, ty: null, carry: [], phase: 0, moving: false, sellT: 0,
+    body: '#26324f', hair: '#b38f55', skin: '#f4cdb4', glasses: true };
+  let helpers = [];
+  function syncHelpers() {
+    while (helpers.length < M().helpers) {
+      const h = HELPERS[helpers.length];
+      helpers.push({ ...h, x: 30 + helpers.length * 12, y: 26, tx: null, ty: null, carry: [], phase: 0, moving: false, sellT: 0, target: null, glasses: false });
+    }
+  }
+  let floats = [];
+
+  /* ---------- Bewegung & Logik ---------- */
+  function moveTo(o, speed, dt) {
+    if (o.tx == null) { o.moving = false; return true; }
+    const dx = o.tx - o.x, dy = o.ty - o.y, d = Math.hypot(dx, dy);
+    if (d < 0.6) { o.tx = o.ty = null; o.moving = false; return true; }
+    const step = Math.min(d, speed * dt);
+    o.x += (dx / d) * step; o.y += (dy / d) * step;
+    o.x = Math.max(2, Math.min(W - 2, o.x)); o.y = Math.max(20, Math.min(H - 2, o.y));
+    o.moving = true; o.phase += dt * 14;
+    return false;
+  }
+
+  function harvestAt(o, speed, cap, dt) {
+    if (o.carry.length >= cap) return false;
+    const p = patches.find((q) => ripe(q) && onPatch(o, q));
+    if (!p) return false;
+    p.cut += dt * speed;
+    if (p.cut >= 0.7) {
+      p.cut = 0;
+      p.left--;
+      if (p.left <= 0) { p.t = 0; p.left = 3; p.claim = null; }
+      o.carry.push(p.crop);
+      floats.push({ x: p.x + p.w / 2, y: p.y + 2, text: CROPS[p.crop].e, life: 0.8, emoji: true });
+    }
+    return true;
+  }
+
+  let saveTimer = 0;
+  function sellAt(o, dt) {
+    if (!inCounter(o) || !o.carry.length) { o.sellT = 0; return; }
+    o.sellT += dt;
+    while (o.sellT > 0.07 && o.carry.length) {
+      o.sellT -= 0.07;
+      const v = CROPS[o.carry.pop()].value;
+      const m = M();
+      m.taler += v; m.total += v;
+      floats.push({ x: o.x + (Math.random() - 0.5) * 6, y: o.y - 11, text: '+' + v, life: 0.9 });
+      checkMilestones();
+      saveTimer = 2;
+    }
+  }
+
+  function checkMilestones() {
+    const m = M();
+    while (m.ms < MILESTONES.length && m.total >= MILESTONES[m.ms]) {
+      m.ms++;
+      KG.save().stars += 1;
+      KG.toast(`🎉 ${MILESTONES[m.ms - 1]} Taler verdient – +1 ⭐ für den Garten!`);
+      KG.persist();
+    }
+  }
+
+  function updateHelper(h, dt) {
+    const cap = 4;
+    if (h.target && (!ripe(h.target) || h.target.claim !== h)) h.target = null;
+    if (h.carry.length >= cap || (!h.target && h.carry.length && !patches.some((p) => ripe(p) && !p.claim))) {
+      if (h.target) { h.target.claim = null; h.target = null; }
+      if (!inCounter(h) && (h.tx == null || h.ty > 24)) { h.tx = 34 + Math.random() * 32; h.ty = 22; }
+      moveTo(h, 18, dt);
+      sellAt(h, dt);
+      return;
+    }
+    if (!h.target) {
+      let best = null, bd = 1e9;
+      for (const p of patches) {
+        if (!ripe(p) || p.claim) continue;
+        const d = Math.hypot(p.x + p.w / 2 - h.x, p.y + p.h / 2 - h.y);
+        if (d < bd) { bd = d; best = p; }
+      }
+      if (best) { h.target = best; best.claim = h; h.tx = best.x + best.w / 2; h.ty = best.y + best.h / 2 + 2; }
+      else if (h.tx == null && Math.random() < dt * 0.5) { h.tx = 20 + Math.random() * 60; h.ty = 24 + Math.random() * 4; }
+    }
+    const arrived = moveTo(h, 18, dt);
+    if (h.target && (arrived || onPatch(h, h.target))) harvestAt(h, 0.8, cap, dt);
+  }
+
+  function update(dt) {
+    const fert = up('fert');
+    for (const p of patches) if (p.crop < M().crops && p.t < CROPS[p.crop].grow * fert) p.t += dt;
+    moveTo(player, up('shoes'), dt);
+    player.harvesting = harvestAt(player, up('tool'), up('basket'), dt);
+    sellAt(player, dt);
+    syncHelpers();
+    for (const h of helpers) updateHelper(h, dt);
+    for (const f of floats) { f.life -= dt; f.y -= dt * 8; }
+    floats = floats.filter((f) => f.life > 0);
+    if (saveTimer > 0 && (saveTimer -= dt) <= 0) KG.persist();
+  }
+
+  /* ---------- Zeichnen ---------- */
+  const cv = $('#run-canvas');
+  const ctx = cv.getContext('2d');
+  let k = 4;
+
+  function rr(x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, r); }
+  function emoji(e, x, y, size) { ctx.font = `${size}px ${EMOJI_FONT}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(e, x, y); }
+
+  function drawGround() {
+    ctx.fillStyle = '#8cc46c'; ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(255,255,255,.06)';
+    for (let y = 0; y < H; y += 8) ctx.fillRect(0, y, W, 4);
+    ctx.fillStyle = '#e4cf9c'; rr(-2, -2, W + 4, 30, 4); ctx.fill();
+    ctx.fillStyle = '#d6bd85'; for (let x = 4; x < W; x += 9) { ctx.beginPath(); ctx.arc(x, 24 + (x % 3), 0.7, 0, 7); ctx.fill(); }
+  }
+
+  function drawCounter() {
+    const c = COUNTER;
+    ctx.fillStyle = '#7a4f2a'; ctx.fillRect(c.x + 2, c.y + 2, 1.6, c.h); ctx.fillRect(c.x + c.w - 3.6, c.y + 2, 1.6, c.h);
+    for (let i = 0; i < 8; i++) { ctx.fillStyle = i % 2 ? '#fff' : '#d9443a'; ctx.fillRect(c.x - 2 + i * (c.w + 4) / 8, c.y - 1, (c.w + 4) / 8 + 0.2, 5); }
+    ctx.fillStyle = '#b07a45'; rr(c.x, c.y + 7, c.w, 7, 1.2); ctx.fill();
+    ctx.fillStyle = '#8d5c30'; ctx.fillRect(c.x, c.y + 11.5, c.w, 2.5);
+    emoji('🧺', c.x + 7, c.y + 7.5, 5); emoji('⚖️', c.x + c.w / 2, c.y + 7, 5); emoji('💶', c.x + c.w - 7, c.y + 7.5, 5);
+    ctx.fillStyle = '#fff'; ctx.font = `bold 2.2px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('MARKTSTAND', c.x + c.w / 2, c.y + 12.8);
+  }
+
+  function drawPatch(p) {
+    const c = CROPS[p.crop];
+    const locked = p.crop >= M().crops;
+    ctx.fillStyle = locked ? 'rgba(90,60,35,.35)' : '#7b5232'; rr(p.x, p.y, p.w, p.h, 2); ctx.fill();
+    ctx.strokeStyle = locked ? 'rgba(60,40,20,.25)' : '#5f3e24'; ctx.lineWidth = 0.5;
+    for (let i = 1; i < 4; i++) { ctx.beginPath(); ctx.moveTo(p.x + 1.5, p.y + (p.h * i) / 4); ctx.lineTo(p.x + p.w - 1.5, p.y + (p.h * i) / 4); ctx.stroke(); }
+    if (locked) return;
+    const g = p.t / (c.grow * up('fert'));
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    if (g >= 1) {
+      const bob = Math.sin(performance.now() / 300 + p.x) * 0.4;
+      [[-4.5, -2.5], [4.5, -2.5], [0, 2.5]].slice(0, p.left).forEach(([dx, dy]) => emoji(c.e, cx + dx, cy + dy + bob, 6.5));
+    } else if (g > 0.25) {
+      const s = 2.5 + g * 3.5;
+      for (const [dx, dy] of [[-4.5, -2.5], [4.5, -2.5], [0, 2.5]]) emoji('🌱', cx + dx, cy + dy, s);
+    } else {
+      ctx.fillStyle = '#4e321d';
+      for (const [dx, dy] of [[-4.5, -2.5], [4.5, -2.5], [0, 2.5]]) { ctx.beginPath(); ctx.arc(cx + dx, cy + dy, 0.8, 0, 7); ctx.fill(); }
+    }
+    if (p.cut > 0) {
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 1;
+      ctx.beginPath(); ctx.arc(cx, cy, 6, -Math.PI / 2, -Math.PI / 2 + (p.cut / 0.7) * Math.PI * 2); ctx.stroke();
+    }
+  }
+
+  function drawLockedRows() {
+    const m = M();
+    CROPS.forEach((c, i) => {
+      if (i < m.crops) return;
+      const y = 34 + i * 21.5;
+      ctx.fillStyle = 'rgba(255,255,255,.85)'; rr(20, y + 4, 60, 7, 3.5); ctx.fill();
+      ctx.fillStyle = '#4a3a20'; ctx.font = `bold 3.2px system-ui,sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(`🔒 ${c.name} · ${c.cost} Taler`, 50, y + 7.6);
+    });
+  }
+
+  function drawPerson(o) {
+    const { x, y } = o;
+    const sw = o.moving ? Math.sin(o.phase) : 0;
+    ctx.fillStyle = 'rgba(0,0,0,.2)'; ctx.beginPath(); ctx.ellipse(x, y + 0.3, 2.8, 1, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#3b2e2a'; ctx.lineWidth = 0.9; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x - 0.8, y - 2.6); ctx.lineTo(x - 0.8 + sw * 0.9, y); ctx.moveTo(x + 0.8, y - 2.6); ctx.lineTo(x + 0.8 - sw * 0.9, y); ctx.stroke();
+    ctx.fillStyle = o.body;
+    ctx.beginPath(); ctx.moveTo(x - 2.3, y - 2.2); ctx.lineTo(x + 2.3, y - 2.2); ctx.lineTo(x + 1.5, y - 6); ctx.lineTo(x - 1.5, y - 6); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.moveTo(x - 0.7, y - 6); ctx.lineTo(x + 0.7, y - 6); ctx.lineTo(x, y - 4.9); ctx.fill();
+    ctx.fillStyle = o.skin;
+    ctx.beginPath(); ctx.arc(x - 2.2, y - 4 + sw * 0.4, 0.7, 0, 7); ctx.arc(x + 2.2, y - 4 - sw * 0.4, 0.7, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y - 8, 2.1, 0, 7); ctx.fill();
+    ctx.fillStyle = o.hair;
+    ctx.beginPath(); ctx.arc(x, y - 8.4, 2.3, Math.PI, 0); ctx.lineTo(x + 2.3, y - 7); ctx.lineTo(x + 1.6, y - 7.6); ctx.lineTo(x - 1.6, y - 7.6); ctx.lineTo(x - 2.3, y - 7); ctx.fill();
+    ctx.fillStyle = '#3a2a22'; ctx.beginPath(); ctx.arc(x - 0.75, y - 7.8, 0.28, 0, 7); ctx.arc(x + 0.75, y - 7.8, 0.28, 0, 7); ctx.fill();
+    if (o.glasses) {
+      ctx.strokeStyle = '#4d3f4a'; ctx.lineWidth = 0.22;
+      ctx.beginPath(); ctx.arc(x - 0.75, y - 7.8, 0.65, 0, 7); ctx.moveTo(x + 1.4, y - 7.8); ctx.arc(x + 0.75, y - 7.8, 0.65, 0, 7); ctx.stroke();
+    }
+    ctx.strokeStyle = '#a0524a'; ctx.lineWidth = 0.25; ctx.beginPath(); ctx.arc(x, y - 7.3, 0.6, 0.2, Math.PI - 0.2); ctx.stroke();
+    if (o.carry.length) {
+      const cap = o === player ? up('basket') : 4;
+      const label = `${CROPS[o.carry[o.carry.length - 1]].e} ${o.carry.length}/${cap}`;
+      ctx.font = `bold 2.6px system-ui,sans-serif`;
+      const w = ctx.measureText(label).width + 2.4;
+      ctx.fillStyle = o.carry.length >= cap ? '#e53935' : '#fff'; rr(x - w / 2, y - 14, w, 3.8, 1.9); ctx.fill();
+      ctx.fillStyle = o.carry.length >= cap ? '#fff' : '#3a2a00'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(label, x, y - 12.05);
+    }
+    if (o.name) {
+      ctx.font = `600 2.2px system-ui,sans-serif`; ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.textAlign = 'center';
+      ctx.fillText(o.name.split(' ').pop(), x, y + 2.6);
+    }
+  }
+
+  function draw() {
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    drawGround();
+    drawCounter();
+    for (const p of patches) drawPatch(p);
+    drawLockedRows();
+    if (player.tx != null) { ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 0.4; ctx.beginPath(); ctx.arc(player.tx, player.ty, 1.6, 0, 7); ctx.stroke(); }
+    [player, ...helpers].sort((a, b) => a.y - b.y).forEach(drawPerson);
+    for (const f of floats) {
+      ctx.globalAlpha = Math.min(1, f.life * 2);
+      if (f.emoji) emoji(f.text, f.x, f.y, 4);
+      else { ctx.font = `800 3.2px system-ui,sans-serif`; ctx.fillStyle = '#ffd84d'; ctx.strokeStyle = '#7a4f00'; ctx.lineWidth = 0.5; ctx.textAlign = 'center'; ctx.strokeText(f.text, f.x, f.y); ctx.fillText(f.text, f.x, f.y); }
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  /* ---------- HUD & Laden ---------- */
+  function hud() {
+    const m = M();
+    $('#run-taler').textContent = '💶 ' + m.taler;
+    $('#run-info').textContent = `${UPGRADES.tool.levels[m.tool].e} ${UPGRADES.tool.levels[m.tool].name} · 🧺 ${player.carry.length}/${up('basket')}`;
+    const next = MILESTONES[m.ms];
+    $('#run-goal').textContent = next ? `Nächster ⭐ bei ${next} verdienten Talern (${m.total}/${next})` : 'Alle Sterne-Belohnungen geholt!';
+  }
+
+  function renderShop() {
+    const m = M();
+    const box = $('#run-shop-list');
+    box.innerHTML = '';
+    const add = (icon, title, sub, cost, fn, done) => {
+      const r = document.createElement('div'); r.className = 'mrow';
+      r.innerHTML = `<span class="me">${icon}</span><span class="mt"><b>${title}</b><small>${sub}</small></span>`;
+      if (done) { const s = document.createElement('span'); s.className = 'left'; s.textContent = done; r.appendChild(s); }
+      else { const b = document.createElement('button'); b.className = 'gold'; b.textContent = `${cost} 💶`; b.disabled = m.taler < cost; b.onclick = fn; r.appendChild(b); }
+      box.appendChild(r);
+    };
+    for (const key of Object.keys(UPGRADES)) {
+      const u = UPGRADES[key], cur = u.levels[m[key]], nxt = u.levels[m[key] + 1];
+      if (nxt) add(nxt.e, `${u.title}: ${nxt.name}`, `jetzt: ${cur.name} → ${u.unit(nxt.v)}`, nxt.cost, () => buy(() => { m[key]++; }, nxt.cost));
+      else add(cur.e, `${u.title}: ${cur.name}`, u.unit(cur.v), 0, null, '✓ beste Stufe');
+    }
+    const nc = CROPS[m.crops];
+    if (nc) add(nc.e, `Neues Beet: ${nc.name}`, `${nc.value} Taler pro Stück`, nc.cost, () => buy(() => { m.crops++; }, nc.cost));
+    else add('🌾', 'Alle Beete freigeschaltet', '', 0, null, '✓');
+    const nh = HELPERS[m.helpers];
+    if (nh) add('🧑‍🌾', `Helfer: ${nh.name}`, 'Erntet selbstständig und bringt alles zum Marktstand', nh.cost, () => buy(() => { m.helpers++; }, nh.cost));
+    else add('👨‍👩‍👧‍👦', 'Die ganze Familie hilft mit', '', 0, null, '✓');
+  }
+  function buy(fn, cost) {
+    const m = M();
+    if (m.taler < cost) return;
+    m.taler -= cost; fn(); KG.persist();
+    KG.toast('Gekauft!');
+    renderShop(); hud();
+  }
+
+  /* ---------- Steuerung ---------- */
+  let holding = false;
+  function toWorld(e) {
+    const r = cv.getBoundingClientRect();
+    return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
+  }
+  cv.addEventListener('pointerdown', (e) => { holding = true; [player.tx, player.ty] = toWorld(e); try { cv.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } });
+  cv.addEventListener('pointermove', (e) => { if (holding) [player.tx, player.ty] = toWorld(e); });
+  cv.addEventListener('pointerup', () => { holding = false; });
+  cv.addEventListener('pointercancel', () => { holding = false; });
+
+  function resize() {
+    const wrap = $('#run-wrap');
+    const availH = window.innerHeight - wrap.getBoundingClientRect().top - 70;
+    const w = Math.max(200, Math.min(wrap.clientWidth, availH / (H / W)));
+    cv.style.width = w + 'px'; cv.style.height = (w * H) / W + 'px';
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.round(w * dpr); cv.height = Math.round((w * H * dpr) / W);
+    k = cv.width / W;
+  }
+  window.addEventListener('resize', () => { if (KG.activeScreen() === 'run') resize(); });
+
+  /* ---------- Schleife ---------- */
+  let last = 0, running = false, hudT = 0;
+  function frame(t) {
+    if (KG.activeScreen() !== 'run') { running = false; KG.persist(); return; }
+    const dt = Math.min(0.05, (t - last) / 1000 || 0);
+    last = t;
+    update(dt); draw();
+    if ((hudT -= dt) <= 0) { hud(); hudT = 0.2; }
+    requestAnimationFrame(frame);
+  }
+
+  function open() {
+    if (!patches.length) buildPatches();
+    KG.showScreen('run');
+    resize(); hud();
+    if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    if (!M().seenIntro) {
+      M().seenIntro = true; KG.persist();
+      KG.showModal('<h2>Erntelauf 🥕</h2><p>Tippe aufs Feld, und Elisabeth läuft dorthin. Bleib auf einem reifen Beet stehen, um zu ernten. Bring die Ernte zum <b>Marktstand</b> oben und verdiene Taler 💶.</p><p>Im Laden kaufst du bessere Werkzeuge, größere Körbe, neue Beete und Helfer aus der Familie.</p>',
+        [{ label: 'Los geht’s!', cls: 'primary' }]);
+    }
+  }
+
+  $('#run-btn').onclick = open;
+  $('#run-back').onclick = () => { KG.persist(); KG.goGarden(); };
+  $('#run-shop-btn').onclick = () => { renderShop(); $('#run-shop').classList.remove('hidden'); };
+  $('#run-shop-close').onclick = () => $('#run-shop').classList.add('hidden');
+
+  window.__run = { player, patches: () => patches, helpers: () => helpers, M, update, draw };
+})();
