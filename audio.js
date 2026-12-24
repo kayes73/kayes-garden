@@ -17,6 +17,29 @@
     noiseBuf = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
     const d = noiseBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    loadSamples();
+  }
+
+  /* ---------- Echte Aufnahmen (sounds.js) ---------- */
+  const samples = {};
+  function loadSamples() {
+    const data = window.SOUND_DATA || {};
+    for (const [name, b64] of Object.entries(data)) {
+      const bin = atob(b64), buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      try {
+        const p = ctx.decodeAudioData(buf.buffer, (ab) => { samples[name] = ab; }, () => {});
+        if (p && p.catch) p.catch(() => {});
+      } catch (e) { /* dann bleibt der synthetische Laut */ }
+    }
+  }
+  function playSample(name, rate = 1, vol = 0.9) {
+    const src = ctx.createBufferSource(), g = ctx.createGain();
+    src.buffer = samples[name];
+    src.playbackRate.value = rate * (0.96 + Math.random() * 0.08);
+    g.gain.value = vol;
+    src.connect(g); g.connect(sfxBus);
+    src.start();
   }
   const midi = (n) => 440 * 2 ** ((n - 69) / 12);
 
@@ -222,7 +245,13 @@
   ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach((e) => window.addEventListener(e, unlock, { capture: true, passive: true }));
 
   window.Sound = {
-    play(name, arg) { if (!ctx || !sfxOn || !SFX[name]) return; try { SFX[name](arg); } catch (e) { /* egal */ } },
+    play(name, arg) {
+      if (!ctx || !sfxOn) return;
+      try {
+        if (samples[name]) return playSample(name, name === 'bleat' && arg ? 1.15 : 1);
+        if (SFX[name]) SFX[name](arg);
+      } catch (e) { /* egal */ }
+    },
     setMusic(on) {
       musicOn = on;
       if (!ctx) return;

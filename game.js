@@ -97,6 +97,7 @@
         { buy: 'x_goat', e: '🐐', x: 34, y: 57, s: 8 },
         { buy: 'x_flamingo', e: '🦩', x: 62, y: 56, s: 8 },
         { buy: 'x_cow', e: '🐄', x: 9, y: 45, s: 10 },
+        { buy: 'x_pig', e: '🐖', x: 72, y: 46, s: 8 },
       ],
     },
     {
@@ -146,6 +147,7 @@
         { task: 'f_pumpkin', e: '🎃', x: 58, y: 30, s: 6 },
         { task: 'f_sign', e: '🪧', x: 36, y: 86, s: 9 },
         { buy: 'x_rabbit', e: '🐇', x: 61, y: 67, s: 7 },
+        { buy: 'x_horse', e: '🐎', x: 19, y: 38, s: 11 },
         { buy: 'x_umbrella', e: '⛱️', x: 15, y: 61, s: 10 },
       ],
     },
@@ -240,7 +242,7 @@
 
   // Tiere, die beim Antippen einen Laut machen
   const CRITTERS = { '🦆': 'quack', '🐦': 'tweet', '🐓': 'cluck', '🐣': 'peep', '🐐': 'bleat', '🐄': 'moo', '🐈': 'meow',
-    '🦩': 'honk', '🐇': 'squeak', '🦔': 'sniff', '🐝': 'buzz', '🕊️': 'coo' };
+    '🦩': 'honk', '🐇': 'squeak', '🦔': 'sniff', '🐝': 'buzz', '🕊️': 'coo', '🐖': 'oink', '🐎': 'neigh' };
   const gardenEl = $('#garden');
   const sceneEls = [];
   const areaDone = (a) => a.tasks.every((t) => save.done.includes(t.id));
@@ -942,7 +944,9 @@
     { id: 'u_basket', e: '🧺', name: 'Großer Erntekorb', cost: 180, desc: '+1 bei jeder Ernte.' },
     { id: 'x_goat', e: '🐐', name: 'Ziege', cost: 200, desc: 'Alle 15 Min. 1 🧀.' },
     { id: 'u_bomb', e: '💣', name: 'Startbombe', cost: 250, desc: 'Jedes Level startet mit einer Bombe.' },
+    { id: 'x_pig', e: '🐖', name: 'Schweinchen', cost: 180, desc: 'Grunzt fröhlich im Hauptgarten.' },
     { id: 'x_rabbit', e: '🐇', name: 'Kaninchen', cost: 220, desc: 'Hoppelt durch den Vorgarten.' },
+    { id: 'x_horse', e: '🐎', name: 'Pony', cost: 320, desc: 'Wiehert im Vorgarten.' },
     { id: 'x_umbrella', e: '⛱️', name: 'Sonnenschirm', cost: 250, desc: 'Schattiges Plätzchen im Vorgarten.' },
     { id: 'x_piano', e: '🎹', name: 'Klavier', cost: 280, desc: 'Musik im Wintergarten.' },
     { id: 'x_cow', e: '🐄', name: 'Kuh', cost: 300, desc: 'Alle 12 Min. 2 🥛.' },

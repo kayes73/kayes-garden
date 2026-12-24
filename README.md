@@ -67,7 +67,8 @@ Version 1 ohne Minispiel liegt im Branch `v1`.
 Musik und Geräusche werden live im Browser erzeugt (Web Audio, keine Audiodateien):
 eine eigene Gartenmelodie (im Erntelauf etwas schneller), Tierlaute (Carlo miaut, Angelika meckert,
 Ente, Vögel, Hühner, Kuh, Ziege, Flamingo, Kaninchen, Igel, Bienen, Taube – Tiere im Garten antippen)
-und Spielgeräusche. Musik und Töne lassen sich unten im Garten getrennt ein- und ausschalten.
+und Spielgeräusche. Katze, Ente, Vögel, Ziege (Schaf), Huhn, Küken, Tauben, Biene, Kuh, Schwein und Pony
+nutzen echte Aufnahmen von Pixabay (in `sounds.js` eingebettet). Musik und Töne lassen sich unten im Garten getrennt ein- und ausschalten.
 
 ## Dateien
 
@@ -76,6 +77,7 @@ und Spielgeräusche. Musik und Töne lassen sich unten im Garten getrennt ein- u
 - `game.js` – Spiellogik (Match-3, Level, Garten, Speicherstand)
 - `minigame.js` – Minispiel Erntelauf
 - `audio.js` – Musik und Geräusche
+- `sounds.js` – eingebettete Tieraufnahmen
 
 ## Android-App (APK)
 
