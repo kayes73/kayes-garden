@@ -239,7 +239,7 @@
   const TASK_BY_ID = Object.fromEntries(AREAS.flatMap((a) => a.tasks).map((t) => [t.id, t]));
 
   // Tiere, die beim Antippen einen Laut machen
-  const CRITTERS = { '🦆': 'quack', '🐦': 'tweet', '🐓': 'cluck', '🐣': 'tweet', '🐐': 'bleat', '🐄': 'moo', '🐈': 'meow',
+  const CRITTERS = { '🦆': 'quack', '🐦': 'tweet', '🐓': 'cluck', '🐣': 'peep', '🐐': 'bleat', '🐄': 'moo', '🐈': 'meow',
     '🦩': 'honk', '🐇': 'squeak', '🦔': 'sniff', '🐝': 'buzz', '🕊️': 'coo' };
   const gardenEl = $('#garden');
   const sceneEls = [];

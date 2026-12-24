@@ -16,8 +16,8 @@ android {
         applicationId = "de.kayes73.kayesgarten"
         minSdk = 24
         targetSdk = 34
-        versionCode = 16
-        versionName = "3.3"
+        versionCode = 17
+        versionName = "3.4"
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17

@@ -507,7 +507,7 @@
   function open() {
     if (!patches.length) buildPatches();
     KG.showScreen('run');
-    window.Sound && Sound.setTempo(112);
+    window.Sound && Sound.setTempo(100);
     resize(); hud();
     if (!running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
     if (!M().seenIntro) {
@@ -518,7 +518,7 @@
   }
 
   $('#run-btn').onclick = open;
-  $('#run-back').onclick = () => { KG.persist(); window.Sound && Sound.setTempo(96); KG.goGarden(); };
+  $('#run-back').onclick = () => { KG.persist(); window.Sound && Sound.setTempo(88); KG.goGarden(); };
   $('#run-shop-btn').onclick = () => { renderShop(); $('#run-shop').classList.remove('hidden'); };
   $('#run-shop-close').onclick = () => $('#run-shop').classList.add('hidden');
 
