@@ -120,7 +120,7 @@
     } else floats.push({ x: carlo.x, y: carlo.y - 8, text: '❤️', life: 1, emoji: true });
   }
   /* ---------- Ziege Angelika: frisst das Gemüse ---------- */
-  const goat = { x: -8, y: 60, tx: null, ty: null, phase: 0, moving: false, state: 'away', wait: 20, eatT: 0, target: null, dir: 1 };
+  const goat = { x: -8, y: 60, tx: null, ty: null, phase: 0, moving: false, state: 'away', wait: 8, eatT: 0, target: null, dir: 1 };
   function updateGoat(dt) {
     if (goat.state === 'away') {
       goat.wait -= dt;
@@ -139,17 +139,17 @@
     }
     const before = goat.x;
     if (goat.state === 'flee') {
-      moveTo(goat, 30, dt);
-      goat.x += (goat.tx - goat.x) * 0;  // Richtung kommt von moveTo
-      if (goat.tx == null || goat.x < -5 || goat.x > W + 5) { goat.state = 'away'; goat.wait = (25 + Math.random() * 20) * (M().fence ? 2 : 1); goat.x = -50; }
+      // ohne Randbegrenzung aus dem Feld rennen
+      goat.x += Math.sign(goat.tx - goat.x) * 30 * dt; goat.moving = true; goat.phase += dt * 14;
+      if (goat.x < -5 || goat.x > W + 5) { goat.state = 'away'; goat.wait = (10 + Math.random() * 10) * (M().fence ? 2 : 1); /* Angelika kommt alle 10–20 s */ goat.x = -50; }
     } else if (goat.state === 'sneak') {
-      if (moveTo(goat, 8, dt) || onPatch(goat, goat.target)) goat.state = 'eat';
+      if (moveTo(goat, 11, dt) || onPatch(goat, goat.target)) goat.state = 'eat';
     } else if (goat.state === 'eat') {
       if (!ripe(goat.target)) {
         const next = patches.filter(ripe).sort((a, b) => Math.hypot(a.x - goat.x, a.y - goat.y) - Math.hypot(b.x - goat.x, b.y - goat.y))[0];
         if (next) { goat.target = next; goat.tx = next.x + next.w / 2; goat.ty = next.y + next.h / 2 + 2; goat.state = 'sneak'; }
         else shoo(false);
-      } else if ((goat.eatT += dt) > 1.6) {
+      } else if ((goat.eatT += dt) > 1.1) {
         goat.eatT = 0;
         const p = goat.target;
         p.left--; if (p.left <= 0) { p.t = 0; p.left = 3; p.claim = null; }
