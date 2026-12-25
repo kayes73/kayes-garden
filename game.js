@@ -275,6 +275,7 @@
       sceneEls.push({ it, el });
     }
     refreshGarden(null);
+    if (typeof renderLeo === 'function') renderLeo();
   }
 
   function refreshGarden(justDone) {
@@ -375,6 +376,8 @@
     window.Sound && Sound.play('sparkle');
     renderGardenUI(TASK_BY_ID[t.id].say);
     fillOrders();
+    checkAlbum();
+    if (t.id === 'bench' || t.id === 'w_sofa') renderLeo();
     const sc = $('#star-count'); sc.classList.remove('bump'); void sc.offsetWidth; sc.classList.add('bump');
   }
 
@@ -792,6 +795,7 @@
     save.level = L.n + 1;
     save.stars += 1;
     save.coins += 15;
+    if (L.n >= 20) photo('level20');
     const gain = Math.min(100, Math.round(score / 50) * 10); // höchstens 100 ✨ pro Level
     save.points += gain;
     questAdd('win');
@@ -1239,16 +1243,107 @@
   $('#music-btn').onclick = () => { applySound(); save.settings.music = !save.settings.music; persist(); applySound(); };
   $('#sfx-btn').onclick = () => { applySound(); save.settings.sfx = !save.settings.sfx; persist(); applySound(); };
   applySound();
+  $('#album-btn').onclick = showAlbum;
 
-  buildGarden();
-  renderGardenUI();
 
   // Für Tests
+  /* ================= Fotoalbum ================= */
+  const PHOTOS = [
+    { id: 'main', cap: 'Der Hauptgarten ist fertig', pic: '⛲🌳', bg: '#bfe3a8', hint: 'Erledige alle Aufgaben im Hauptgarten' },
+    { id: 'leo_nap', cap: 'Leo „ruht nur die Augen aus“', pic: '👴💤', bg: '#cfe3ff', hint: 'Erwische Leo beim Nickerchen auf der Gartenbank oder dem Sofa' },
+    { id: 'pumpkin', cap: 'Thomas mit Riesenkürbis', pic: '🧔🎃', bg: '#f7c77d', hint: 'Ernte im Erntelauf einen Kürbis' },
+    { id: 'berry', cap: 'Mira nascht Erdbeeren', pic: '👧🍓', bg: '#ffc2c9', hint: 'Ernte im Erntelauf eine Erdbeere' },
+    { id: 'carlo_hunt', cap: 'Carlo, der Held des Gartens', pic: '🐈💢', bg: '#ffe0a8', hint: 'Streichle Carlo, damit er auf die Jagd geht' },
+    { id: 'carlo_mouse', cap: 'Carlo bringt ein Geschenk', pic: '🐈🐭', bg: '#e8d8c8', hint: 'Warte, bis Carlo etwas zum Marktstand bringt' },
+    { id: 'stung', cap: 'Autsch! Team Sum-Sum war schneller', pic: '🐝😵', bg: '#fff1a8', hint: 'Komm dem Bienenschwarm zu nah' },
+    { id: 'rain', cap: 'Spaziergang im Regen', pic: '☂️🌧️', bg: '#b9cde0', hint: 'Erlebe Regen im Erntelauf' },
+    { id: 'hail', cap: 'Gerettet vor dem Hagel', pic: '⛺🌨️', bg: '#dfe8ee', hint: 'Deck bei Hagel ein Beet ab' },
+    { id: 'helpers', cap: 'Die ganze Familie hilft mit', pic: '👦👧👨👩', bg: '#d3f3c6', hint: 'Hol alle Helfer in den Erntelauf' },
+    { id: 'level20', cap: 'Level 20 geschafft!', pic: '🏆🌸', bg: '#ffe7a3', hint: 'Schaffe Level 20' },
+    { id: 'season', cap: 'Eine neue Saison beginnt', pic: '🍂🌷', bg: '#f5d0a9', hint: 'Starte im Erntelauf eine neue Saison' },
+    { id: 'all', cap: 'Der schönste Garten weit und breit', pic: '🏡💐', bg: '#ffd6e8', hint: 'Mach alle vier Gartenbereiche fertig' },
+  ];
+  function photo(id) {
+    if (!save.album) save.album = {};
+    if (save.album[id] || !PHOTOS.some((p) => p.id === id)) return;
+    const d = new Date();
+    save.album[id] = `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()}`;
+    persist();
+    window.Sound && Sound.play('camera');
+    toast(`📸 Neues Foto im Album: ${PHOTOS.find((p) => p.id === id).cap}`);
+    updateAlbumBtn();
+  }
+  function updateAlbumBtn() {
+    const n = Object.keys(save.album || {}).length;
+    $('#album-btn').textContent = `📸 Fotoalbum ${n}/${PHOTOS.length}`;
+  }
+  function showAlbum() {
+    const al = save.album || {};
+    const cards = PHOTOS.map((p, i) => {
+      const r = ((i * 37) % 7) - 3;
+      if (!al[p.id]) return `<div class="pol locked" style="--r:${r}deg"><div class="pic">❓</div><p>${p.hint}</p></div>`;
+      return `<div class="pol" style="--r:${r}deg"><div class="pic" style="background:${p.bg}">${p.pic}</div><p>${p.cap}</p><small>${al[p.id]}</small></div>`;
+    }).join('');
+    showModal(`<h2>📸 Familien-Fotoalbum</h2><p class="album-sub">${Object.keys(al).length} von ${PHOTOS.length} Fotos</p><div class="album">${cards}</div>`,
+      [{ label: 'Schließen', cls: 'primary' }]);
+  }
+  function checkAlbum() {
+    if (areaDone(AREAS[0])) photo('main');
+    if (AREAS.every(areaDone)) photo('all');
+    if (save.level > 20) photo('level20');
+    if (save.mini && save.mini.season > 0) photo('season');
+    if (save.mini && save.mini.helpers >= 4) photo('helpers');
+  }
+
+  /* ================= Leos Mittagsschläfchen ================= */
+  let leo = { on: false, left: 0, cd: 25, el: null };
+  // Wo Leo einnicken kann: auf der Gartenbank oder auf dem Sofa im Wintergarten
+  const NAP_SPOTS = { main: { task: 'bench', x: 74, y: 29 }, winter: { task: 'w_sofa', x: 30, y: 68 } };
+  const napSpot = () => { const s = NAP_SPOTS[AREAS[viewArea].id]; return s && save.done.includes(s.task) ? s : null; };
+  function renderLeo() {
+    if (leo.el) { leo.el.remove(); leo.el = null; }
+    const spot = napSpot();
+    if (!leo.on || !spot) return;
+    const el = document.createElement('div');
+    el.className = 'item leo';
+    el.style.left = spot.x + '%'; el.style.top = spot.y + '%';
+    el.innerHTML = '<span class="leo-face">👴</span><span class="zzz">💤</span>';
+    el.onclick = wakeLeo;
+    gardenEl.appendChild(el);
+    leo.el = el;
+  }
+  function wakeLeo() {
+    if (!leo.on) return;
+    leo.on = false; leo.cd = 60 + Math.random() * 60;
+    save.coins += 10; persist(); updateWallet();
+    window.Sound && Sound.play('click');
+    toast('Leo schreckt hoch: „Ich hab nur die Augen ausgeruht!“ – Psst, nicht weitersagen: +10 🪙');
+    photo('leo_nap');
+    renderLeo();
+  }
+  setInterval(() => {
+    const here = activeScreen === 'garden' && !!napSpot();
+    if (leo.on) {
+      leo.left -= 1;
+      if (here && leo.left % 4 === 0) window.Sound && Sound.play('snore');
+      if (leo.left <= 0) { leo.on = false; leo.cd = 40; renderLeo(); }
+      return;
+    }
+    if (!here) return;
+    if ((leo.cd -= 1) <= 0 && Math.random() < 0.15) { leo.on = true; leo.left = 40; renderLeo(); window.Sound && Sound.play('snore'); }
+  }, 1000);
+
   // Schnittstelle für das Minispiel (minigame.js)
   window.KG = {
-    save: () => save, persist, toast, showScreen, goGarden, showModal,
+    save: () => save, persist, toast, showScreen, goGarden, showModal, photo,
     activeScreen: () => activeScreen,
   };
 
-  window.__kg = { get grid() { return grid; }, get goals() { return goals; }, get moves() { return moves; }, findMove, trySwap, get busy() { return busy; } };
+  // Spielstart (erst wenn alles oben definiert ist)
+  buildGarden();
+  renderGardenUI();
+  updateAlbumBtn();
+  checkAlbum();
+
+  window.__kg = { leo: () => leo, renderLeo, showAlbum, get grid() { return grid; }, get goals() { return goals; }, get moves() { return moves; }, findMove, trySwap, get busy() { return busy; } };
 })();

@@ -58,11 +58,20 @@ Helfer ernten zuerst, was bald verfaulen würde. Im Laden gibt es:
 Vorsicht vor **Ziege Angelika** 🐐: Sie schleicht sich aufs Feld und frisst reifes Gemüse. Antippen (oder hinlaufen) verjagt sie.
 **Kater Carlo** 🐈 streunt übers Feld – Streicheln bringt alle 30 Sekunden ein paar Taler.
 
+Gestreichelt geht Carlo auf **Ziegenjagd** und verjagt Angelika, ab und zu bringt er eine 🐭 Maus zum Marktstand (Taler).
+**Team Sum-Sum** 🐝 schwärmt aus: alles, worüber der Schwarm fliegt, wird sofort reif – wer zu nah kommt, wird gestochen und ist kurz langsamer.
+**Wetter:** Regen ☂️ (alles wächst doppelt so schnell, Elisabeth läuft langsamer) und Hagel 🌨️ (Beete antippen, um sie abzudecken).
+
 Ist alles gekauft, beginnt eine **neue Saison** (Frühling → Sommer → Herbst → Winter → nächstes Jahr):
 alles fängt von vorne an, aber jeder Verkauf bringt dauerhaft +50 % mehr Taler, und es gibt 2 ⭐.
 
 Bei 100, 500, 2000, 5000 und 10 000 verdienten Talern gibt es je einen ⭐ für den Garten.
 Version 1 ohne Minispiel liegt im Branch `v1`.
+
+## Leo & Fotoalbum
+
+Ehemann **Leo** nickt ab und zu auf der Gartenbank (oder dem Sofa im Wintergarten) ein und schnarcht – antippen weckt ihn,
+er gibt Trinkgeld, damit man es keinem erzählt. Im **Fotoalbum** 📸 sammeln sich 13 Polaroids für besondere Momente.
 
 ## Musik & Töne
 
@@ -70,7 +79,7 @@ Musik und Geräusche werden live im Browser erzeugt (Web Audio, keine Audiodatei
 eine eigene Gartenmelodie (im Erntelauf etwas schneller), Tierlaute (Carlo miaut, Angelika meckert,
 Ente, Vögel, Hühner, Kuh, Ziege, Flamingo, Kaninchen, Igel, Bienen, Taube – Tiere im Garten antippen)
 und Spielgeräusche. alle Tiere (Katze, Ente, Vögel, Ziege/Schaf, Huhn, Küken, Tauben, Biene, Kuh, Gans/Flamingo, Igel, Kaninchen, Schwein, Pony)
-nutzen echte Aufnahmen von Pixabay (in `sounds.js` eingebettet). Musik und Töne lassen sich unten im Garten getrennt ein- und ausschalten.
+sowie Schnarchen, Fauchen, Regen, Mäusepiepsen und Kamera nutzen echte Aufnahmen von Pixabay (in `sounds.js` eingebettet). Musik und Töne lassen sich unten im Garten getrennt ein- und ausschalten.
 
 ## Dateien
 

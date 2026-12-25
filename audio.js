@@ -188,6 +188,14 @@
     win() { [60, 64, 67, 72, 67, 72].forEach((n, i) => tone({ type: 'triangle', f: midi(n), t: i * 0.12, dur: i === 5 ? 0.6 : 0.16, vol: 0.16 })); },
     lose() { [55, 52, 48].forEach((n, i) => tone({ type: 'triangle', f: midi(n), t: i * 0.22, dur: 0.3, vol: 0.14 })); },
     sparkle() { [72, 76, 79, 84].forEach((n, i) => tone({ type: 'sine', f: midi(n), t: i * 0.07, dur: 0.25, vol: 0.08 })); },
+    snore() { // Leo schnarcht
+      noise({ dur: 1.1, vol: 0.35, f: 260, q: 0.7, type: 'lowpass' });
+      tone({ type: 'sawtooth', f: 70, f2: 60, dur: 1.0, vol: 0.12, att: 0.4, filter: { f: 300 } });
+      noise({ t: 1.4, dur: 0.6, vol: 0.12, f: 1800, q: 0.6 });
+    },
+    rain() { noise({ dur: 2.5, vol: 0.18, f: 3000, q: 0.4 }); noise({ t: 0.4, dur: 2.0, vol: 0.12, f: 5000, q: 0.5 }); },
+    hail() { for (let i = 0; i < 10; i++) noise({ t: i * 0.06 + Math.random() * 0.05, dur: 0.03, vol: 0.3, f: 2500 + Math.random() * 2000, q: 2 }); },
+    camera() { noise({ dur: 0.05, vol: 0.3, f: 3000, q: 1 }); noise({ t: 0.08, dur: 0.07, vol: 0.25, f: 1500, q: 1 }); },
     click() { tone({ type: 'sine', f: 450, dur: 0.04, vol: 0.06 }); },
   };
 
