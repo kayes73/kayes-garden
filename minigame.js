@@ -109,8 +109,10 @@
       if (goatActive()) {
         carlo.nap = 0; carlo.tx = goat.x; carlo.ty = goat.y;
         moveTo(carlo, 26, dt);
-        if (Math.hypot(carlo.x - goat.x, carlo.y - goat.y) < 5) {
+        if (Math.hypot(carlo.x - goat.x, carlo.y - goat.y) < 5 && goat.hitCd <= 0) {
+          const big = goat.xxl && goat.hp > 1;
           shoo(false);
+          if (big) { carlo.x += (carlo.x < goat.x ? -5 : 5); window.Sound && Sound.play('hiss'); return; }
           floats.push({ x: goat.x, y: goat.y - 10, text: 'Fauch! 🙀 Carlo verjagt Angelika', life: 1.6 });
           window.Sound && Sound.play('hiss'); setTimeout(() => window.Sound && Sound.play('bleat', true), 400);
           KG.photo && KG.photo('carlo_hunt');
@@ -154,10 +156,12 @@
     }
   }
   /* ---------- Ziege Angelika: frisst das Gemüse ---------- */
-  const goat = { x: -8, y: 60, tx: null, ty: null, phase: 0, moving: false, state: 'away', wait: 8, eatT: 0, target: null, dir: 1 };
+  const goat = { x: -8, y: 60, tx: null, ty: null, phase: 0, moving: false, state: 'away', wait: 8, eatT: 0, target: null, dir: 1, xxl: false, hp: 1, hitCd: 0, xxlT: 75 + Math.random() * 45 };
   function updateGoat(dt) {
+    goat.hitCd = Math.max(0, goat.hitCd - dt);
     if (goat.state === 'away') {
       goat.wait -= dt;
+      goat.xxlT -= dt;
       const ripeP = patches.filter(ripe);
       if (goat.wait <= 0 && ripeP.length) {
         goat.target = ripeP[Math.floor(Math.random() * ripeP.length)];
@@ -165,8 +169,11 @@
         goat.x = left ? -6 : W + 6; goat.y = goat.target.y + goat.target.h / 2 + 2;
         goat.tx = goat.target.x + goat.target.w / 2; goat.ty = goat.y;
         goat.state = 'sneak';
+        // ab und zu kommt Angelika XXL: frisst ganze Beete, muss dreimal verjagt werden
+        goat.xxl = goat.xxlT <= 0; goat.hp = goat.xxl ? 3 : 1;
+        if (goat.xxl) { goat.xxlT = 120 + Math.random() * 60; KG.toast('😎 Angelika XXL ist da! Sie frisst ganze Beete – dreimal antippen!'); }
         window.Sound && Sound.play('bleat');
-        floats.push({ x: left ? 10 : W - 10, y: goat.y - 10, text: 'Mäh?', life: 1.2 });
+        floats.push({ x: left ? 12 : W - 12, y: goat.y - 10, text: goat.xxl ? 'MÄÄÄH!' : 'Mäh?', life: 1.2 });
         if (!M().seenGoat) { M().seenGoat = true; KG.persist(); KG.toast('🐐 Ziege Angelika frisst dein Gemüse! Tipp sie an!'); }
       }
       return;
@@ -177,25 +184,39 @@
       goat.x += Math.sign(goat.tx - goat.x) * 30 * dt; goat.moving = true; goat.phase += dt * 14;
       if (goat.x < -5 || goat.x > W + 5) { goat.state = 'away'; goat.wait = (10 + Math.random() * 10) * (M().fence ? 2 : 1); /* Angelika kommt alle 10–20 s */ goat.x = -50; }
     } else if (goat.state === 'sneak') {
-      if (moveTo(goat, 11, dt) || onPatch(goat, goat.target)) goat.state = 'eat';
+      if (moveTo(goat, goat.xxl ? 9 : 11, dt) || onPatch(goat, goat.target)) goat.state = 'eat';
     } else if (goat.state === 'eat') {
       if (!ripe(goat.target)) {
         const next = patches.filter(ripe).sort((a, b) => Math.hypot(a.x - goat.x, a.y - goat.y) - Math.hypot(b.x - goat.x, b.y - goat.y))[0];
         if (next) { goat.target = next; goat.tx = next.x + next.w / 2; goat.ty = next.y + next.h / 2 + 2; goat.state = 'sneak'; }
         else shoo(false);
-      } else if ((goat.eatT += dt) > 1.1) {
+      } else if ((goat.eatT += dt) > (goat.xxl ? 1.8 : 1.1)) {
         goat.eatT = 0;
         const p = goat.target;
-        p.left--; if (p.left <= 0) { p.t = 0; p.left = 3; p.claim = null; }
-        floats.push({ x: goat.x, y: goat.y - 9, text: 'Mampf!', life: 0.9 });
+        if (goat.xxl) p.left = 0; else p.left--;   // XXL frisst das ganze Beet auf einmal
+        if (p.left <= 0) { p.t = 0; p.left = 3; p.age = 0; if (p.claim) { p.claim.target = null; p.claim = null; } }
+        floats.push({ x: goat.x, y: goat.y - (goat.xxl ? 13 : 9), text: goat.xxl ? 'MAMPF! Ganzes Beet weg!' : 'Mampf!', life: 1.1 });
         window.Sound && Sound.play('crunch');
       }
     }
     if (Math.abs(goat.x - before) > 0.001) goat.dir = goat.x > before ? 1 : -1;
-    if (goat.state !== 'flee' && Math.hypot(player.x - goat.x, player.y - goat.y) < 6) shoo(true);
+    if (goat.state !== 'flee' && goat.hitCd <= 0 && Math.hypot(player.x - goat.x, player.y - goat.y) < (goat.xxl ? 8 : 6)) shoo(true);
   }
   function shoo(byPlayer) {
-    if (goat.state === 'away' || goat.state === 'flee') return;
+    if (goat.state === 'away' || goat.state === 'flee' || goat.hitCd > 0) return;
+    if (goat.xxl && goat.hp > 1) {
+      goat.hp--; goat.hitCd = 0.8;
+      goat.x += (goat.x < W / 2 ? -3 : 3);
+      floats.push({ x: goat.x, y: goat.y - 14, text: `Mäh!! Noch ${goat.hp}× antippen`, life: 1.1 });
+      window.Sound && Sound.play('bleat', true);
+      return;
+    }
+    if (goat.xxl) {
+      const bonus = Math.round(20 * mult());
+      M().taler += bonus; M().total += bonus; checkMilestones(); KG.persist();
+      floats.push({ x: goat.x, y: goat.y - 16, text: `🏅 Ziegenbändigerin! +${bonus}`, life: 1.8 });
+      goat.xxl = false;
+    }
     goat.state = 'flee'; goat.target = null;
     if (byPlayer) window.Sound && Sound.play('bleat', true);
     goat.tx = goat.x < W / 2 ? -12 : W + 12; goat.ty = goat.y;
@@ -206,11 +227,13 @@
     ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(goat.x, goat.y + 0.3, 3.2, 1, 0, 0, 7); ctx.fill();
     ctx.save(); ctx.translate(goat.x, goat.y - 2.8 + (goat.state === 'eat' ? Math.sin(performance.now() / 120) * 0.3 : 0));
     if (goat.dir > 0) ctx.scale(-1, 1);
-    emoji('🐐', 0, 0, 7);
+    const sz = goat.xxl ? 11 : 7;
+    emoji('🐐', 0, 0, sz);
+    if (goat.xxl) emoji('🕶️', -sz * 0.32, -sz * 0.18, sz * 0.38);
     ctx.restore();
     ctx.font = `700 2.2px system-ui,sans-serif`; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.strokeStyle = 'rgba(120,30,20,.8)'; ctx.lineWidth = 0.5; ctx.strokeText('Angelika', goat.x, goat.y + 2.6); ctx.fillText('Angelika', goat.x, goat.y + 2.6);
-    if (goat.state === 'eat') emoji('❗', goat.x, goat.y - 10, 3.5);
+    ctx.strokeStyle = 'rgba(120,30,20,.8)'; ctx.lineWidth = 0.5; const nm = goat.xxl ? `Angelika XXL ${'❤'.repeat(goat.hp)}` : 'Angelika'; ctx.strokeText(nm, goat.x, goat.y + 2.6); ctx.fillText(nm, goat.x, goat.y + 2.6);
+    if (goat.state === 'eat') emoji('❗', goat.x, goat.y - (goat.xxl ? 14 : 10), 3.5);
   }
 
   function drawCarlo() {
@@ -651,7 +674,20 @@
     const r = cv.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * W, ((e.clientY - r.top) / r.height) * H];
   }
-  cv.addEventListener('pointerdown', (e) => { const [wx, wy] = toWorld(e); if (goat.state !== 'away' && goat.state !== 'flee' && Math.hypot(wx - goat.x, wy - (goat.y - 2.8)) < 6) { shoo(true); return; } if (Math.hypot(wx - carlo.x, wy - (carlo.y - 2.5)) < 5) { petCarlo(); return; } if (weather && weather.type === 'hail') { const p = patches.find((q) => q.crop < M().crops && wx > q.x && wx < q.x + q.w && wy > q.y && wy < q.y + q.h); if (p && !p.cover) { p.cover = true; window.Sound && Sound.play('click'); KG.photo && KG.photo('hail'); return; } } holding = true; [player.tx, player.ty] = [wx, wy]; try { cv.setPointerCapture(e.pointerId); } catch (err) { /* egal */ } });
+  cv.addEventListener('pointerdown', (e) => {
+    const [wx, wy] = toWorld(e);
+    // Angelika antippen verjagt sie
+    if (goatActive() && Math.hypot(wx - goat.x, wy - (goat.y - (goat.xxl ? 4.5 : 2.8))) < (goat.xxl ? 8 : 6)) { shoo(true); return; }
+    // Carlo streicheln (nur direkt auf ihn tippen)
+    if (Math.hypot(wx - carlo.x, wy - (carlo.y - 2.5)) < 3.5) { petCarlo(); return; }
+    // bei Hagel: Beet abdecken UND hinlaufen
+    if (weather && weather.type === 'hail') {
+      const p = patches.find((q) => q.crop < M().crops && wx > q.x && wx < q.x + q.w && wy > q.y && wy < q.y + q.h);
+      if (p && !p.cover) { p.cover = true; window.Sound && Sound.play('click'); KG.photo && KG.photo('hail'); }
+    }
+    holding = true; [player.tx, player.ty] = [wx, wy];
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { /* egal */ }
+  });
   cv.addEventListener('pointermove', (e) => { if (holding) [player.tx, player.ty] = toWorld(e); });
   cv.addEventListener('pointerup', () => { holding = false; });
   cv.addEventListener('pointercancel', () => { holding = false; });
@@ -696,5 +732,5 @@
   $('#run-shop-btn').onclick = () => { renderShop(); $('#run-shop').classList.remove('hidden'); };
   $('#run-shop-close').onclick = () => $('#run-shop').classList.add('hidden');
 
-  window.__run = { swarm: () => swarm, setSwarmT: (v) => { swarmT = v; }, weather: () => weather, setWeatherT: (v) => { weatherT = v; }, goat, shoo, carlo, newSeason, allMaxed, player, patches: () => patches, helpers: () => helpers, M, update, draw };
+  window.__run = { setXXL: () => { goat.xxlT = 0; }, swarm: () => swarm, setSwarmT: (v) => { swarmT = v; }, weather: () => weather, setWeatherT: (v) => { weatherT = v; }, goat, shoo, carlo, newSeason, allMaxed, player, patches: () => patches, helpers: () => helpers, M, update, draw };
 })();

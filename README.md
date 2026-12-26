@@ -56,6 +56,7 @@ Helfer ernten zuerst, was bald verfaulen würde. Im Laden gibt es:
 - Gartenzaun gegen Ziege Angelika
 
 Vorsicht vor **Ziege Angelika** 🐐: Sie schleicht sich aufs Feld und frisst reifes Gemüse. Antippen (oder hinlaufen) verjagt sie.
+Alle 2–3 Minuten kommt **Angelika XXL** 😎 – sie frisst ganze Beete auf einmal und muss dreimal verjagt werden (Belohnung: „Ziegenbändigerin“).
 **Kater Carlo** 🐈 streunt übers Feld – Streicheln bringt alle 30 Sekunden ein paar Taler.
 
 Gestreichelt geht Carlo auf **Ziegenjagd** und verjagt Angelika, ab und zu bringt er eine 🐭 Maus zum Marktstand (Taler).
