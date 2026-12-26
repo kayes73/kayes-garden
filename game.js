@@ -1226,9 +1226,9 @@
       [{ label: 'Weiterspielen', cls: 'primary' }, { label: 'Zum Garten', fn: goGarden }]);
   };
   $('#reset-btn').onclick = () => {
-    showModal('<h2>Alles zurücksetzen?</h2><p>Level, Sterne und Garten werden gelöscht.</p>',
+    showModal('<h2>Alles zurücksetzen?</h2><p>Level, Sterne, Garten, Erntelauf und das Fotoalbum werden gelöscht. Musik- und Ton-Einstellungen bleiben.</p>',
       [{ label: 'Abbrechen', cls: 'primary' },
-       { label: 'Ja, zurücksetzen', fn: () => { save = loadSave(); Object.assign(save, { level: 1, stars: 0, done: [], coins: 0, points: 0, inv: {}, prod: {}, owned: [], orders: [], quests: [], mini: {} }); persist(); viewArea = 0; buildGarden(); renderGardenUI(); } }]);
+       { label: 'Ja, zurücksetzen', fn: () => { save = loadSave(); Object.assign(save, { level: 1, stars: 0, done: [], coins: 0, points: 0, inv: {}, prod: {}, owned: [], orders: [], quests: [], mini: {}, album: {} }); leo.on = false; persist(); viewArea = 0; buildGarden(); renderGardenUI(); updateAlbumBtn(); } }]);
   };
 
   // Musik & Töne

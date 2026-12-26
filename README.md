@@ -72,7 +72,7 @@ Version 1 ohne Minispiel liegt im Branch `v1`.
 ## Leo & Fotoalbum
 
 Ehemann **Leo** nickt ab und zu auf der Gartenbank (oder dem Sofa im Wintergarten) ein und schnarcht – antippen weckt ihn,
-er gibt Trinkgeld, damit man es keinem erzählt. Im **Fotoalbum** 📸 sammeln sich 13 Polaroids für besondere Momente.
+er gibt Trinkgeld, damit man es keinem erzählt. Im **Fotoalbum** 📸 sammeln sich 13 Polaroids für besondere Momente (beim Zurücksetzen wird es mit geleert).
 
 ## Hilfe
 
