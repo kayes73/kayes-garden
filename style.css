@@ -206,6 +206,25 @@ footer { text-align: center; display: flex; flex-direction: column; align-items:
 #run-shop-list { display: flex; flex-direction: column; gap: 8px; }
 .mrow.season { background: linear-gradient(#fff6d6, #ffe9a8); box-shadow: 0 0 0 2px #f2b632; }
 
+/* ---------- Hilfe ---------- */
+#help-screen { max-width: 720px; }
+#help-screen .topbar { position: sticky; top: 0; z-index: 5; background: #cfe8b8; margin: -10px -12px 0; padding: 10px 12px; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+html { scroll-padding-top: 72px; }
+.help-intro { margin: 0; color: #3d5a33; }
+#help-screen details { background: rgba(255,255,255,.85); border-radius: 14px; padding: 4px 14px; box-shadow: 0 2px 0 rgba(0,0,0,.08); }
+#help-screen summary { font-weight: 800; font-size: 1.1rem; color: #24501f; padding: 10px 0; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+#help-screen summary::-webkit-details-marker { display: none; }
+#help-screen summary::after { content: "▾"; transition: transform .2s; }
+#help-screen details[open] summary::after { transform: rotate(180deg); }
+#help-screen details p, #help-screen details li { font-size: .98rem; line-height: 1.45; }
+#help-screen details ul { padding-left: 1.1em; margin: 0 0 12px; }
+#help-screen details li { margin-bottom: 6px; }
+.help-q { border: 0; background: rgba(255,255,255,.9); border-radius: 50%; width: 34px; height: 34px; font-size: 1rem; flex: none;
+  box-shadow: 0 2px 0 rgba(0,0,0,.12); vertical-align: middle; }
+.run-bar { gap: 6px; }
+.run-bar #run-info { flex: 1; }
+.help-link { border: 0; background: none; color: #24501f; font-weight: 700; text-decoration: underline; margin-top: 4px; font-size: .9rem; }
+
 /* ---------- Spiel ---------- */
 .hud { display: flex; align-items: center; gap: 10px; }
 .round {
@@ -347,6 +366,7 @@ footer { text-align: center; display: flex; flex-direction: column; align-items:
 @media (orientation: landscape) and (min-width: 900px) and (min-height: 560px) {
   .screen { max-width: 1400px; }
   #market-screen { max-width: 760px; }
+  #help-screen { max-width: 760px; }
   #game-screen.active {
     display: grid; align-content: center; justify-content: center; column-gap: 24px;
     grid-template-columns: minmax(240px, 340px) auto;

@@ -74,6 +74,10 @@ Version 1 ohne Minispiel liegt im Branch `v1`.
 Ehemann **Leo** nickt ab und zu auf der Gartenbank (oder dem Sofa im Wintergarten) ein und schnarcht – antippen weckt ihn,
 er gibt Trinkgeld, damit man es keinem erzählt. Im **Fotoalbum** 📸 sammeln sich 13 Polaroids für besondere Momente.
 
+## Hilfe
+
+Unter **❓ Hilfe** (im Garten, im Markt, im Erntelauf und unter den Leveln) gibt es Erklärungen zu allen Spielteilen.
+
 ## Musik & Töne
 
 Musik und Geräusche werden live im Browser erzeugt (Web Audio, keine Audiodateien):

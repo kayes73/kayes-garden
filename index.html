@@ -61,7 +61,7 @@
     <button class="market-btn" id="market-btn">🧺 Ernte &amp; Markt <span id="market-badge" class="badge hidden"></span></button>
 
     <footer>
-      <button id="album-btn" class="album-btn">📸 Fotoalbum</button>
+      <div class="sound-row"><button id="album-btn" class="album-btn">📸 Fotoalbum</button><button class="album-btn" data-help="garden">❓ Hilfe</button></div>
       <div class="sound-row"><button id="music-btn" class="pill">🎵 Musik an</button><button id="sfx-btn" class="pill">🔊 Töne an</button></div>
       <button id="reset-btn" class="link">Fortschritt zurücksetzen</button>
     </footer>
@@ -80,14 +80,15 @@
     <div class="score">Punkte: <span id="score">0</span></div>
     <div class="board-wrap"><div id="board"></div></div>
     <p class="help">Tausche zwei benachbarte Steine, um 3 oder mehr gleiche in eine Reihe zu bringen.<br>
-      4 in einer Reihe = Rakete · L/T-Form = Bombe · 5 in einer Reihe = Regenbogen 🌈</p>
+      4 in einer Reihe = Rakete · L/T-Form = Bombe · 5 in einer Reihe = Regenbogen 🌈<br>
+      <button class="help-link" data-help="match">❓ Mehr Hilfe</button></p>
   </section>
 
   <!-- Ernte & Markt -->
   <section id="market-screen" class="screen">
     <header class="topbar">
       <button id="market-back" class="round" aria-label="Zurück zum Garten">🏡</button>
-      <h1>Markt</h1>
+      <h1>Markt <button class="help-q" data-help="market" aria-label="Hilfe zum Markt">❓</button></h1>
       <div class="wallet"><div class="stars" id="points-count">✨ 0</div><div class="stars" id="coin-count2">🪙 0</div></div>
     </header>
     <nav class="tabs">
@@ -106,7 +107,7 @@
       <h1>Erntelauf</h1>
       <div class="stars" id="run-taler">💶 0</div>
     </header>
-    <div class="run-bar"><span id="run-info"></span><button id="run-shop-btn">🛒 Laden</button></div>
+    <div class="run-bar"><span id="run-info"></span><button class="help-q" data-help="run" aria-label="Hilfe zum Erntelauf">❓</button><button id="run-shop-btn">🛒 Laden</button></div>
     <div id="run-wrap"><canvas id="run-canvas" aria-label="Erntefeld"></canvas></div>
     <p class="help" id="run-goal"></p>
     <div id="run-shop" class="sheet hidden">
@@ -115,6 +116,85 @@
         <div id="run-shop-list"></div>
       </div>
     </div>
+  </section>
+
+  <!-- Hilfe -->
+  <section id="help-screen" class="screen">
+    <header class="topbar">
+      <button id="help-back" class="round" aria-label="Zurück">↩</button>
+      <h1>Hilfe &amp; Anleitung</h1>
+      <span></span>
+    </header>
+    <p class="help-intro">Tippe auf ein Thema, um die Erklärung zu öffnen.</p>
+
+    <details id="help-garden">
+      <summary>🌿 Der Garten</summary>
+      <p>Elisabeths Garten ist verwildert. Mit <b>Sternen ⭐</b> erledigst du Aufgaben, zum Beispiel Unkraut jäten oder den Brunnen reparieren, und der Garten wird Stück für Stück schöner.</p>
+      <ul>
+        <li><b>Sterne</b> bekommst du für jedes gewonnene Level, manchmal für Bestellungen im Markt und für Meilensteine im Erntelauf.</li>
+        <li>Es gibt <b>vier Bereiche</b>: Hauptgarten, Vorgarten, Gewächshaus und Wintergarten. Ist einer fertig, wird der nächste frei. Mit ◀ ▶ blätterst du zwischen den Bereichen.</li>
+        <li><b>Tiere antippen:</b> Ente, Vögel, Hühner, Kuh, Schweinchen und die anderen machen ihren Laut und hüpfen.</li>
+        <li><b>Leo</b> nickt manchmal auf der Gartenbank oder dem Sofa im Wintergarten ein und schnarcht. Tipp ihn an, dann gibt er dir Trinkgeld, damit du nichts verrätst.</li>
+        <li>Pflanzen, die reif sind, <b>wackeln</b>. Du kannst sie direkt im Garten antippen und ernten.</li>
+      </ul>
+    </details>
+
+    <details id="help-match">
+      <summary>🌸 Die Level (Steine tauschen)</summary>
+      <p>Tausche zwei benachbarte Steine durch Wischen oder durch Antippen nacheinander. Liegen danach 3 oder mehr gleiche in einer Reihe, werden sie abgeräumt.</p>
+      <ul>
+        <li><b>Ziel:</b> Oben steht, was du sammeln musst. Das musst du schaffen, bevor die <b>Züge</b> ausgehen.</li>
+        <li><b>Rakete ↔ ↕</b> (4 in einer Reihe) räumt eine ganze Reihe oder Spalte ab.</li>
+        <li><b>Bombe 💣</b> (L- oder T-Form) räumt die Umgebung ab.</li>
+        <li><b>Regenbogen 🌈</b> (5 in einer Reihe) räumt alle Steine einer Farbe ab. Tausche ihn mit einem Spezialstein, dann wird es richtig wild.</li>
+        <li><b>Kisten 📦</b> gehen kaputt, wenn direkt daneben etwas abgeräumt wird. Kisten mit 🔗 brauchen zwei Treffer.</li>
+        <li>Findest du keinen Zug, zeigt das Spiel nach ein paar Sekunden einen <b>Tipp</b>, die Steine wackeln dann.</li>
+        <li>Gehen die Züge aus, kannst du einmal pro Level <b>+5 Züge</b> bekommen.</li>
+        <li>Pro Sieg gibt es 1 ⭐, 15 🪙 und bis zu 100 ✨. Übrige Züge bringen Bonuspunkte.</li>
+      </ul>
+    </details>
+
+    <details id="help-market">
+      <summary>🧺 Ernte &amp; Markt</summary>
+      <ul>
+        <li><b>Ernte:</b> Blumenbeet, Apfelbaum, Gemüsebeet, Team Sum-Sum und die anderen liefern regelmäßig Ernte, sobald ihre Gartenaufgabe erledigt ist. Sie wachsen in echter Zeit weiter, auch wenn das Spiel geschlossen ist.</li>
+        <li><b>⚡ Beschleunigen:</b> Mit deinen Level-Punkten ✨ machst du eine Pflanze sofort reif. Das kostet 100 ✨ pro restlicher Minute.</li>
+        <li><b>Aufträge:</b> Nachbarn und Familie bestellen Ernte bei dir. Wenn du lieferst, bekommst du Münzen 🪙 und manchmal einen ⭐. Mit „Andere“ tauschst du eine Bestellung aus.</li>
+        <li><b>Quests für zwischendurch</b> erfüllst du nebenbei beim Spielen der Level, zum Beispiel „Räume 30 🌸 ab“.</li>
+        <li><b>Laden:</b> Für Münzen gibt es Tiere, die Ernte bringen (Hühner, Kirschbaum, Ziege, Kuh, Saftpresse), Deko und Hilfen wie Dünger, Glücksklee (+2 Züge pro Level) oder die Startbombe.</li>
+        <li><b>Lager:</b> Was du übrig hast, verkaufst du hier. Bestellungen bringen aber mehr.</li>
+      </ul>
+    </details>
+
+    <details id="help-run">
+      <summary>🥕 Erntelauf (Minispiel)</summary>
+      <p>Tippe aufs Feld, dann läuft Elisabeth dorthin. Hältst du den Finger gedrückt, folgt sie ihm. Bleibt sie auf einem reifen Beet stehen, erntet sie. Am <b>Marktstand</b> oben verkauft sie alles für Taler 💶.</p>
+      <ul>
+        <li><b>Laden:</b> bessere Werkzeuge (schneller ernten), größere Körbe, Schuhe, Dünger, neue Beete (Salat, Tomaten, Kürbisse, Erdbeeren) und <b>Helfer</b> aus der Familie, die selbstständig ernten.</li>
+        <li><b>Verfaulen:</b> Reifes Gemüse, das zu lange liegt, blinkt erst und verfault dann. Danach ist das Beet 8 Sekunden gesperrt. Die Helfer ernten zuerst, was bald faulen würde.</li>
+        <li><b>Ziege Angelika 🐐</b> frisst dein Gemüse. Tipp sie an oder lauf zu ihr, dann rennt sie weg. <b>Angelika XXL 😎</b> frisst ganze Beete und muss dreimal angetippt werden. Der Gartenzaun im Laden hält sie seltener fern.</li>
+        <li><b>Kater Carlo 🐈</b> freut sich übers Streicheln (direkt antippen). Danach jagt er Angelika eine Weile vom Feld. Ab und zu bringt er eine Maus 🐭 und damit Taler.</li>
+        <li><b>Team Sum-Sum 🐝</b> schwärmt manchmal aus. Alles, worüber der Schwarm fliegt, wird sofort reif. Wer zu nah kommt, wird gestochen und ist kurz langsamer.</li>
+        <li><b>Regen 🌧️</b> lässt alles doppelt so schnell wachsen, Elisabeth läuft mit Schirm aber etwas langsamer. Bei <b>Hagel 🌨️</b> tippst du Beete an, dann werden sie abgedeckt.</li>
+        <li><b>Sterne:</b> Bei 100, 500, 2.000, 5.000 und 10.000 verdienten Talern gibt es je einen ⭐ für den Garten.</li>
+        <li><b>Neue Saison:</b> Ist alles gekauft, startest du im Laden die nächste Jahreszeit. Alles beginnt von vorne, aber jeder Verkauf bringt dauerhaft +50 % Taler, und du bekommst 2 ⭐.</li>
+      </ul>
+    </details>
+
+    <details id="help-album">
+      <summary>📸 Fotoalbum</summary>
+      <p>Für besondere Momente gibt es Polaroids im Familien-Fotoalbum, zum Beispiel „Thomas mit Riesenkürbis“ oder „Leo ruht nur die Augen aus“. Bei Fotos, die noch fehlen, steht ein Hinweis, wie man sie bekommt.</p>
+    </details>
+
+    <details id="help-settings">
+      <summary>⚙️ Einstellungen &amp; Tipps</summary>
+      <ul>
+        <li><b>🎵 Musik</b> und <b>🔊 Töne</b> schaltest du unten im Garten getrennt ein und aus. Die Lautstärke regeln die Lautstärketasten (Medienlautstärke).</li>
+        <li>Der Spielstand wird automatisch auf dem Gerät gespeichert. Handy und Tablet haben jeweils ihren eigenen Spielstand.</li>
+        <li>„Fortschritt zurücksetzen“ ganz unten löscht alles und fängt von vorne an.</li>
+        <li><b>Tipp:</b> Steht ein Level auf der Kippe, lohnt es sich, Spezialsteine miteinander zu tauschen.</li>
+      </ul>
+    </details>
   </section>
 
   <div id="modal" class="modal hidden"><div class="card" id="modal-card"></div></div>

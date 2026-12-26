@@ -47,7 +47,7 @@ public class MainActivity extends Activity {
             + "if(m&&!m.classList.contains('hidden'))return 1;"
             + "var sh=document.getElementById('run-shop');"
             + "if(sh&&!sh.classList.contains('hidden')){sh.classList.add('hidden');return 1}"
-            + "var map={'game-screen':'back-btn','market-screen':'market-back','run-screen':'run-back'};"
+            + "var map={'help-screen':'help-back','game-screen':'back-btn','market-screen':'market-back','run-screen':'run-back'};"
             + "for(var id in map){var s=document.getElementById(id);"
             + "if(s&&s.classList.contains('active')){document.getElementById(map[id]).click();return 1}}"
             + "return 0})()",

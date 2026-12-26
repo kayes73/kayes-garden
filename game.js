@@ -847,7 +847,7 @@
   let activeScreen = 'garden';
   function showScreen(name) {
     activeScreen = name;
-    for (const n of ['garden', 'game', 'market', 'run']) $('#' + n + '-screen').classList.toggle('active', name === n);
+    for (const n of ['garden', 'game', 'market', 'run', 'help']) $('#' + n + '-screen').classList.toggle('active', name === n);
     window.scrollTo(0, 0);
   }
   function goGarden() {
@@ -1337,6 +1337,23 @@
   window.KG = {
     save: () => save, persist, toast, showScreen, goGarden, showModal, photo,
     activeScreen: () => activeScreen,
+  };
+
+  /* ================= Hilfe ================= */
+  let helpFrom = 'garden';
+  function openHelp(topic) {
+    helpFrom = activeScreen === 'help' ? helpFrom : activeScreen;
+    document.querySelectorAll('#help-screen details').forEach((d) => { d.open = d.id === 'help-' + topic; });
+    showScreen('help');
+    const d = $('#help-' + topic);
+    if (d) setTimeout(() => d.scrollIntoView({ block: 'start', behavior: 'smooth' }), 50);
+  }
+  document.querySelectorAll('[data-help]').forEach((b) => { b.onclick = (e) => { e.stopPropagation(); openHelp(b.dataset.help); }; });
+  $('#help-back').onclick = () => {
+    if (helpFrom === 'run') $('#run-btn').click();
+    else if (helpFrom === 'market') { showScreen('market'); renderMarket(); }
+    else if (helpFrom === 'game') showScreen('game');
+    else goGarden();
   };
 
   // Spielstart (erst wenn alles oben definiert ist)
